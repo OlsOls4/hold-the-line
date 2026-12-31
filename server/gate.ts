@@ -67,5 +67,6 @@ export async function remainingBudget(): Promise<number>
  */
 function publishedHost(): boolean
 {
-  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== ""
+    || process.env.HOLD_PUBLISHED_RUNTIME === "1";
 }

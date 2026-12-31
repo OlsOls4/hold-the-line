@@ -13,6 +13,7 @@ describe("persistent daily budget", () =>
     delete process.env.BUDGET_STORE_PATH;
     delete process.env.LIVE_DAILY_BUDGET;
     delete process.env.CURSOR_APP_ID;
+    delete process.env.HOLD_PUBLISHED_RUNTIME;
     delete process.env.LIVE_MODE_ENABLED;
     delete process.env.GEMINI_API_KEY;
   });
@@ -46,5 +47,14 @@ describe("persistent daily budget", () =>
     expect(liveModeEnabled()).toBe(true);
     process.env.LIVE_MODE_ENABLED = "false";
     expect(liveModeEnabled()).toBe(false);
+  });
+
+  it("treats the published API runtime as a live host with a 150-call budget", async () =>
+  {
+    const { liveModeEnabled } = await import("../server/gate");
+    process.env.HOLD_PUBLISHED_RUNTIME = "1";
+    process.env.GEMINI_API_KEY = "test-key";
+    expect(dailyBudget()).toBe(150);
+    expect(liveModeEnabled()).toBe(true);
   });
 });
