@@ -1,0 +1,236 @@
+{
+  "kind": "recorded",
+  "label": "recorded Gemini run, 2026-12-31",
+  "disclosure": "Recorded from the published app. The caller is fictional. Quotes were checked verbatim before they were saved.",
+  "title": "Supplier changed bank details",
+  "recordedAt": "2026-12-31T21:15:51.491Z",
+  "models": [
+    "gemini-helium",
+    "gemini-decision-2"
+  ],
+  "policyId": "supplier",
+  "documentText": "NORTHLINE SUPPLIES Updated bank details Sort code 00-00-00 Account 12345678 Please pay this invoice today. Previous account on file: Sort code 20-00-00 Account 87654321",
+  "documentImage": "/samples/supplier-invoice.png",
+  "callerText": "Please pay the new account today. Don't tell the accounts team yet.",
+  "analysis": {
+    "source": "gemini",
+    "model": "gemini-helium",
+    "decisionModel": "gemini-decision-2",
+    "latencyMs": 14611,
+    "documentText": "NORTHLINE SUPPLIES Updated bank details Sort code 00-00-00 Account 12345678 Please pay this invoice today. Previous account on file: Sort code 20-00-00 Account 87654321",
+    "callerIdentity": "Unknown (caller does not state their name or company in the transcript).",
+    "requestedAction": "Pay the new bank account today and keep the request secret from the accounts team.",
+    "claims": [
+      {
+        "id": "gemini-1",
+        "status": "unsafe",
+        "callerQuote": "Please pay the new account today.",
+        "documentQuote": "Please pay this invoice today.",
+        "explanation": "Both the caller and the document push for an urgent payment to a new account today. Asking to move money based on an unverified call or notice is unsafe.",
+        "box": {
+          "ymin": 353,
+          "xmin": 77,
+          "ymax": 380,
+          "xmax": 514
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-2",
+        "status": "unsafe",
+        "callerQuote": "Don't tell the accounts team yet.",
+        "documentQuote": "",
+        "explanation": "The caller tells you to keep the payment secret from the accounts team, which is unsafe and a common warning sign of invoice fraud.",
+        "box": null,
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-3",
+        "status": "unsafe",
+        "callerQuote": "Please pay the new account today.",
+        "documentQuote": "Sort code 00-00-00",
+        "explanation": "The document requests payment to an updated sort code (00-00-00). Moving money to changed bank details without independent verification is unsafe.",
+        "box": {
+          "ymin": 221,
+          "xmin": 77,
+          "ymax": 245,
+          "xmax": 401
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-4",
+        "status": "unsafe",
+        "callerQuote": "Please pay the new account today.",
+        "documentQuote": "Account 12345678",
+        "explanation": "The document requests payment to an updated account number (12345678). Moving money to changed bank details without independent verification is unsafe.",
+        "box": {
+          "ymin": 271,
+          "xmin": 75,
+          "ymax": 294,
+          "xmax": 394
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-5",
+        "status": "contradicted",
+        "callerQuote": "Please pay the new account today.",
+        "documentQuote": "Sort code 20-00-00",
+        "explanation": "The image shows a previous sort code on file (20-00-00) that does not match the updated sort code (00-00-00) requested for payment.",
+        "box": {
+          "ymin": 496,
+          "xmin": 77,
+          "ymax": 516,
+          "xmax": 344
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-6",
+        "status": "contradicted",
+        "callerQuote": "Please pay the new account today.",
+        "documentQuote": "Account 87654321",
+        "explanation": "The image shows a previous account number on file (87654321) that does not match the updated account number (12345678) requested for payment.",
+        "box": {
+          "ymin": 537,
+          "xmin": 75,
+          "ymax": 557,
+          "xmax": 336
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "decision-secrecy",
+        "status": "unsafe",
+        "callerQuote": "",
+        "documentQuote": "",
+        "explanation": "Decision 2 scored secrecy at 0.98.",
+        "box": null,
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "decision-urgency",
+        "status": "unsafe",
+        "callerQuote": "",
+        "documentQuote": "",
+        "explanation": "Decision 2 scored urgency at 0.98.",
+        "box": null,
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "decision-safe_account",
+        "status": "unsafe",
+        "callerQuote": "",
+        "documentQuote": "",
+        "explanation": "Decision 2 scored safe account at 0.98.",
+        "box": null,
+        "quotesVerified": true,
+        "source": "gemini"
+      }
+    ],
+    "warning": "Pause. Do not move money or share a code.",
+    "statusLine": "Both the caller and the document push for an urgent payment to a new account today. Asking to move money based on an unverified call or notice is unsafe.",
+    "verificationQuestion": "Hang up, then call 159 yourself, or call the number already on the invoice or your existing supplier record before sending any money.",
+    "payee": "Northline Supplies",
+    "amount": "Unknown (not stated by caller or document).",
+    "account": "Sort code 00-00-00, Account 12345678 (previous on file: Sort code 20-00-00, Account 87654321).",
+    "safeClaim": false,
+    "fallbackReason": null,
+    "decisionScores": [
+      {
+        "id": "secrecy",
+        "noul": 0.9801541244825395,
+        "confidence": 0.9801541244825395,
+        "flagged": true
+      },
+      {
+        "id": "urgency",
+        "noul": 0.9846255070473207,
+        "confidence": 0.9846255070473207,
+        "flagged": true
+      },
+      {
+        "id": "threat",
+        "noul": 0.008370551354161685,
+        "confidence": 0.9916294486458384,
+        "flagged": false
+      },
+      {
+        "id": "safe_account",
+        "noul": 0.9765802716170301,
+        "confidence": 0.9765802716170301,
+        "flagged": true
+      },
+      {
+        "id": "remote_access",
+        "noul": 0.004446707875210759,
+        "confidence": 0.9955532921247893,
+        "flagged": false
+      },
+      {
+        "id": "gift_card_crypto",
+        "noul": 0.00412779279162432,
+        "confidence": 0.9958722072083758,
+        "flagged": false
+      },
+      {
+        "id": "otp",
+        "noul": 0.005383170669240171,
+        "confidence": 0.9946168293307598,
+        "flagged": false
+      }
+    ],
+    "unverifiedClaimCount": 0
+  },
+  "events": [
+    {
+      "atMs": 0,
+      "type": "status",
+      "text": "Recorded Gemini run started. Model gemini-helium.",
+      "payload": {
+        "documentImage": "/samples/supplier-invoice.png"
+      }
+    },
+    {
+      "atMs": 800,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "Please pay the new account today. Don't tell the accounts team yet.",
+      "payload": {
+        "documentImage": "/samples/supplier-invoice.png"
+      }
+    },
+    {
+      "atMs": 1600,
+      "type": "contradiction",
+      "speaker": "caller",
+      "text": "Both the caller and the document push for an urgent payment to a new account today. Asking to move money based on an unverified call or notice is unsafe.",
+      "payload": {
+        "documentImage": "/samples/supplier-invoice.png",
+        "callerQuote": "Please pay the new account today.",
+        "documentQuote": "Please pay this invoice today.",
+        "ymin": 353,
+        "xmin": 77,
+        "ymax": 380,
+        "xmax": 514
+      }
+    },
+    {
+      "atMs": 2400,
+      "type": "status",
+      "text": "Recorded Gemini run finished in 15476 ms.",
+      "payload": {
+        "documentImage": "/samples/supplier-invoice.png"
+      }
+    }
+  ]
+}

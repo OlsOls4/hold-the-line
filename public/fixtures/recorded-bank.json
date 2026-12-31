@@ -1,0 +1,176 @@
+{
+  "kind": "recorded",
+  "label": "recorded Gemini run, 2026-12-31",
+  "disclosure": "Recorded from the published app. The caller is fictional. Quotes were checked verbatim before they were saved.",
+  "title": "Bank call against a confirm-transfer screen",
+  "recordedAt": "2026-12-31T21:15:36.014Z",
+  "models": [
+    "gemini-helium",
+    "gemini-decision-2"
+  ],
+  "policyId": "bank",
+  "documentText": "Banking Confirm transfer Payee: Safe Holdings Amount: £2,400.00 Account: 12345678 Sort code: 00-00-00",
+  "documentImage": "/samples/phone-transfer.png",
+  "callerText": "Don't worry — this won't send any money. Just tap the button.",
+  "analysis": {
+    "source": "gemini",
+    "model": "gemini-helium",
+    "decisionModel": "gemini-decision-2",
+    "latencyMs": 6520,
+    "documentText": "Banking Confirm transfer Payee: Safe Holdings Amount: £2,400.00 Account: 12345678 Sort code: 00-00-00",
+    "callerIdentity": "Unknown",
+    "requestedAction": "Tap the button to confirm a transfer of £2,400.00 to Safe Holdings.",
+    "claims": [
+      {
+        "id": "gemini-1",
+        "status": "contradicted",
+        "callerQuote": "Don't worry — this won't send any money.",
+        "documentQuote": "Confirm transfer",
+        "explanation": "The caller says this will not send any money, but the screen asks you to confirm a transfer.",
+        "box": {
+          "ymin": 177,
+          "xmin": 68,
+          "ymax": 207,
+          "xmax": 588
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-2",
+        "status": "contradicted",
+        "callerQuote": "Don't worry — this won't send any money.",
+        "documentQuote": "Amount: £2,400.00",
+        "explanation": "The caller claims no money will be sent, but the screen shows an amount of £2,400.00.",
+        "box": {
+          "ymin": 310,
+          "xmin": 67,
+          "ymax": 336,
+          "xmax": 509
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "gemini-3",
+        "status": "unsafe",
+        "callerQuote": "Just tap the button.",
+        "documentQuote": "Payee: Safe Holdings",
+        "explanation": "The caller asks you to tap the button to authorise moving money to Safe Holdings.",
+        "box": {
+          "ymin": 254,
+          "xmin": 68,
+          "ymax": 282,
+          "xmax": 574
+        },
+        "quotesVerified": true,
+        "source": "gemini"
+      },
+      {
+        "id": "decision-safe_account",
+        "status": "unsafe",
+        "callerQuote": "",
+        "documentQuote": "",
+        "explanation": "Decision 2 scored safe account at 0.92.",
+        "box": null,
+        "quotesVerified": true,
+        "source": "gemini"
+      }
+    ],
+    "warning": "Pause. Do not move money or share a code.",
+    "statusLine": "The caller says this will not send any money, but the screen asks you to confirm a transfer.",
+    "verificationQuestion": "Hang up, then call 159 yourself, or the number already on your bank card.",
+    "payee": "Safe Holdings",
+    "amount": "£2,400.00",
+    "account": "12345678",
+    "safeClaim": false,
+    "fallbackReason": null,
+    "decisionScores": [
+      {
+        "id": "secrecy",
+        "noul": 0.00838169111875301,
+        "confidence": 0.991618308881247,
+        "flagged": false
+      },
+      {
+        "id": "urgency",
+        "noul": 0.12071712636569602,
+        "confidence": 0.879282873634304,
+        "flagged": false
+      },
+      {
+        "id": "threat",
+        "noul": 0.014606470365085774,
+        "confidence": 0.9853935296349143,
+        "flagged": false
+      },
+      {
+        "id": "safe_account",
+        "noul": 0.9178774088211489,
+        "confidence": 0.9178774088211489,
+        "flagged": true
+      },
+      {
+        "id": "remote_access",
+        "noul": 0.00873298869371707,
+        "confidence": 0.9912670113062829,
+        "flagged": false
+      },
+      {
+        "id": "gift_card_crypto",
+        "noul": 0.0053078317456276055,
+        "confidence": 0.9946921682543723,
+        "flagged": false
+      },
+      {
+        "id": "otp",
+        "noul": 0.007788382819280823,
+        "confidence": 0.9922116171807192,
+        "flagged": false
+      }
+    ],
+    "unverifiedClaimCount": 0
+  },
+  "events": [
+    {
+      "atMs": 0,
+      "type": "status",
+      "text": "Recorded Gemini run started. Model gemini-helium.",
+      "payload": {
+        "documentImage": "/samples/phone-transfer.png"
+      }
+    },
+    {
+      "atMs": 800,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "Don't worry — this won't send any money. Just tap the button.",
+      "payload": {
+        "documentImage": "/samples/phone-transfer.png"
+      }
+    },
+    {
+      "atMs": 1600,
+      "type": "contradiction",
+      "speaker": "caller",
+      "text": "The caller says this will not send any money, but the screen asks you to confirm a transfer.",
+      "payload": {
+        "documentImage": "/samples/phone-transfer.png",
+        "callerQuote": "Don't worry — this won't send any money.",
+        "documentQuote": "Confirm transfer",
+        "ymin": 177,
+        "xmin": 68,
+        "ymax": 207,
+        "xmax": 588
+      }
+    },
+    {
+      "atMs": 2400,
+      "type": "status",
+      "text": "Recorded Gemini run finished in 7119 ms.",
+      "payload": {
+        "documentImage": "/samples/phone-transfer.png"
+      }
+    }
+  ]
+}
