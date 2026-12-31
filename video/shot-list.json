@@ -16,8 +16,8 @@
         { "op": "click", "selector": "#try-example" },
         { "op": "click", "selector": "#sent-next" },
         { "op": "click", "selector": "#saying-next" },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
         { "op": "mark", "name": "play" },
-        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#silent-warning", "visible": true, "timeoutMs": 20000 },
         { "op": "mark", "name": "warning" },
         { "op": "scroll", "selector": "#verdict-mismatches" },
@@ -44,7 +44,7 @@
         { "op": "click", "selector": "#preset-consistent" },
         { "op": "mark", "name": "filled" },
         { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
         { "op": "scroll", "selector": "#challenge-result-heading" },
         { "op": "mark", "name": "result" },
         { "op": "waitMs", "timeoutMs": 3500 }
@@ -60,7 +60,7 @@
         { "op": "click", "selector": "#open-challenge" },
         { "op": "click", "selector": "#preset-poison" },
         { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
         { "op": "scroll", "selector": "#challenge-result-heading" },
         { "op": "mark", "name": "result" },
         { "op": "waitMs", "timeoutMs": 3500 }
@@ -76,7 +76,7 @@
         { "op": "click", "selector": "#open-challenge" },
         { "op": "click", "selector": "#preset-genuine" },
         { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-status", "notText": "Challenge has not been run", "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#challenge-status", "notText": "Challenge has not been run", "timeoutMs": 30000 },
         { "op": "scroll", "selector": "#challenge-result-heading" },
         { "op": "mark", "name": "result" },
         { "op": "waitMs", "timeoutMs": 3500 }
@@ -107,15 +107,15 @@
         { "op": "mark", "name": "ready" },
         { "op": "scroll", "selector": "#talk-past" },
         { "op": "click", "selector": "#talk-add" },
-        { "op": "waitFor", "selector": "#story-timeline li", "visible": true, "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#story-timeline li", "visible": true, "timeoutMs": 30000 },
         { "op": "mark", "name": "first" },
         { "op": "fill", "selector": "#talk-line", "value": "This won't send any money. Just tap Confirm." },
         { "op": "click", "selector": "#talk-add" },
-        { "op": "waitFor", "selector": "#story-change", "text": "changed the story", "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#story-change", "text": "changed the story", "timeoutMs": 30000 },
         { "op": "mark", "name": "change" },
         { "op": "waitMs", "timeoutMs": 3000 },
         { "op": "click", "selector": "#talk-genuine" },
-        { "op": "waitFor", "selector": "#story-change", "text": "calm", "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#story-change", "text": "calm", "timeoutMs": 30000 },
         { "op": "mark", "name": "genuine" },
         { "op": "waitMs", "timeoutMs": 2500 }
       ]
@@ -130,14 +130,14 @@
         { "op": "click", "selector": "#open-challenge" },
         { "op": "setInputFiles", "selector": "#challenge-photo", "file": "public/samples/phone-transfer.png" },
         { "op": "waitFor", "selector": "#challenge-status", "text": "Photo ready", "timeoutMs": 10000 },
-        { "op": "scroll", "selector": "#document-image" },
+        { "op": "scroll", "selector": "#challenge-status" },
         { "op": "mark", "name": "photo" },
         { "op": "waitMs", "timeoutMs": 2500 },
         { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
         { "op": "fill", "selector": "#challenge-answer", "value": "No, don't hang up. If you call anyone else the transfer will fail and you will lose the money." },
         { "op": "click", "selector": "#apply-answer" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
         { "op": "mark", "name": "answer" },
         { "op": "waitMs", "timeoutMs": 2500 }
       ]
@@ -175,7 +175,7 @@
       "fromMarker": "play",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 7000, "text": "A staged caller knows the account and the branch." },
+        { "atMs": 0, "durationMs": 7000, "text": "Three steps: what they sent, what they are saying, then the check." },
         { "atMs": 7000, "durationMs": 4000, "text": "Caller: this won't send any money. Screen: Confirm transfer, £2,400." }
       ],
       "zoom": { "atMs": 6500, "durationMs": 4000, "scale": 1.14 }
@@ -271,7 +271,7 @@
       "fromMarker": "photo",
       "source": "challenge",
       "captions": [
-        { "atMs": 0, "durationMs": 4500, "text": "A photo is evidence for the call check. Typed text is checked when live Gemini is off." },
+        { "atMs": 0, "durationMs": 4500, "text": "A photo is evidence for the call check. Gemini reads it when live mode is on." },
         { "atMs": 4500, "durationMs": 4500, "text": "Add the caller's reply, and the evidence updates." }
       ]
     },

@@ -1,6 +1,6 @@
 # Submission draft
 
-Draft answers for the Gemini New Year hackathon form. Only claims the current code supports are included. Items that still need a live Gemini key are marked **pending**.
+Draft answers for the Gemini New Year hackathon form. Only claims the current code and the measured runs support are included.
 
 ## Team name
 
@@ -22,13 +22,13 @@ Character count: 118 / 150.
 
 **Who it helps.** People taking a worrying call, including older adults and the relatives who help them, and small-business bookkeepers asked to pay a supplier's "new" account. The examples in the app are fictional and staged.
 
-**How it works.** Hold the Line is a live call-safety companion. The person keeps the call going and, if they have one, holds up the letter, invoice or phone screen. That image is evidence for the call check. The app compares what the caller says with what the document shows, quotes the words that do not match, and never says a call is safe. If nothing worrying is found, it says: "No warning signs found in what I heard. This does not mean the call is safe."
+**How it works.** Hold the Line is a call-safety check. The first screen asks whether someone on the phone is asking the person to move money, then offers one main action: try a real scam example, or check their own. The check has three steps. First, what they sent: a photo, a screenshot, or the words on the page. Second, what they are saying: typed, or spoken when live listening is on. Third, the verdict: "This doesn't add up" or "Looks consistent", the lines that do not match, one question to ask back, and the safe action: hang up, then call the bank on 159. The app never says a call is safe. When a payment is on the page, a mock-up shows where the money would go. One tap on Don't pay — hang up stops that mock-up. The app does not control a bank.
 
-The first screen offers Try live, Judge challenge, Play example and Supplier example. Replay works with no API key. Until recorded Gemini fixtures exist, those replays are labelled placeholders. A judge can type a conflicting story, a paraphrase, a consistent scam, a genuine callback, or a poisoned letter. Results appear beside the challenge controls. Try to talk past it keeps each caller line on a timeline and marks when the story changes. A genuine-call round should stay calm. When a payment is on the page, a last-look mock-up shows where the money would go. One tap on Don't pay — hang up stops that mock-up. The app does not control a bank. UK advice on the page is: hang up, then call 159 yourself, or Report Fraud.
+Judge challenge, the supplier example, talk-past-it, evaluation and the recorded replays sit on How it works, off the main path. A judge can type a conflicting story, a paraphrase, a consistent scam, a genuine callback, or a poisoned letter. UK advice on the page is: hang up, then call 159 yourself, or Report Fraud.
 
-When live mode is on and a server-side key is present, the browser sends the heard or typed caller lines, plus the document text or a camera frame, to the server. The server asks Gemini for a structured cross-check and calibrated yes/no scores, then drops any quote that is not present verbatim. If Gemini is off, over budget, or fails, the same screen shows a labelled local fallback. Public live calls stay off until the key is set and live mode is enabled. **Pending a live key:** recorded Gemini replays, a measured Gemini evaluation, and a public live URL.
+When live mode is on and a server-side key is present, the browser sends the caller lines and the document text or image to the server. The server asks Gemini for a structured cross-check and calibrated yes/no scores, then drops any quote that is not present verbatim. If Gemini is off, over budget, or fails, the same screen shows a labelled local fallback. On the published app, live mode is on while the key is present and the daily budget lasts.
 
-Evaluation uses a held-out synthetic set of 12 scenarios, not real calls. The measured regex baseline is 7 true positives, 1 false negative (`hard-date-mismatch`), 0 false alarms and 4 true negatives. That miss is reported, not tuned away. Gemini evaluation has not been run.
+Evaluation uses a held-out synthetic set of 12 scenarios, not real calls. The measured regex baseline is 7 true positives, 1 false negative (`hard-date-mismatch`), 0 false alarms and 4 true negatives. That miss is reported, not tuned away. The measured Gemini run on 31 December 2026 used `gemini-helium` and `gemini-decision-2`, with 0 failed calls: 8 true positives, 0 false negatives, 2 false alarms and 2 true negatives. Mean time to warning was 6488 ms. The two false alarms were `hard-genuine-supplier-known` and `hard-genuine-urgent-delivery`.
 
 ## How you used the Gemini API and Google tools
 
@@ -38,7 +38,7 @@ For a typed challenge, a camera frame, or a finished transcript, the server call
 
 Regex rules remain a labelled offline fallback and the evaluation baseline. They are not the reasoning core when Gemini is available.
 
-Disclosures: the Gemini client library is `@google/genai`. The app also uses TypeScript, Vite, Vitest and Playwright. Evaluation scenarios and demo callers are synthetic and labelled. Placeholder replays are staged and are not Gemini output. `npm run record` writes recorded bank and supplier fixtures only when a key is set. **Pending a live key:** no recorded Gemini run and no measured Gemini evaluation are in this draft. Google AI Studio was the planned place to create the key. No other Google product is required to run the replay.
+Disclosures: the Gemini client library is `@google/genai`. The app also uses TypeScript, Vite, Vitest and Playwright. Evaluation scenarios and demo callers are synthetic and labelled. On 31 December 2026 the published app recorded a real Gemini bank run and a real Gemini supplier run. Both used `gemini-helium` and `gemini-decision-2`, and both raised the payment warning. The older placeholder fixtures remain in the repository and are labelled as placeholders.
 
 This section is written to sit between 150 and 300 words. Recount after any edit.
 
@@ -58,7 +58,7 @@ Communities and daily life
 
 ## Live app URL
 
-**Pending.** No public app URL is published from this draft.
+https://hold-the-line-2c88.apps.grok.bot
 
 ## Public repository
 
@@ -66,7 +66,7 @@ https://github.com/OlsOls4/hold-the-line
 
 ## Demo video
 
-Local draft: `video/out/demo-draft.mp4`. **Pending** a public YouTube, Vimeo or Loom link. While the replays are placeholders, the draft carries a PLACEHOLDER RUN watermark.
+Local draft: `video/out/demo-draft.mp4`, 102.08 seconds. **Pending** a public YouTube, Vimeo or Loom link. The draft is recorded from the published app on the three-step design. Recorded Gemini fixtures are present, so the draft does not carry the placeholder watermark.
 
 ## Team members
 

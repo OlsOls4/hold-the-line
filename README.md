@@ -32,7 +32,7 @@ npm run dev
 npm run video
 ```
 
-The cut is driven by `video/shot-list.json` and writes `video/out/demo-draft.mp4`. While the bank and supplier replays are placeholders, the draft carries a **PLACEHOLDER RUN** watermark. After `npm run record` writes real Gemini fixtures, the same `npm run video` command drops that watermark.
+The cut is driven by `video/shot-list.json` and writes `video/out/demo-draft.mp4`. The recorded bank and supplier fixtures are real Gemini runs, so the current draft has no placeholder watermark. Point `baseUrl` at the published app if the capture should show a live Gemini check.
 
 ## What to try
 

@@ -1,16 +1,282 @@
 {
-  "status": "not_yet_run",
-  "ranAt": null,
-  "models": [],
-  "disclosure": "Gemini evaluation has not been run. Numbers appear here only after npm run eval measures the held-out synthetic set. Failed calls are never counted as measured Gemini results.",
+  "status": "measured",
+  "ranAt": "2026-12-31T21:17:21.520Z",
+  "models": [
+    "gemini-helium",
+    "gemini-decision-2"
+  ],
+  "disclosure": "Measured Gemini results on the held-out synthetic set, shown beside the regex baseline. Not real calls.",
   "scenarioCount": 12,
   "scamCount": 8,
   "genuineCount": 4,
-  "truePositives": null,
-  "falseNegatives": null,
-  "falseAlarms": null,
-  "trueNegatives": null,
-  "meanTimeToWarningMs": null,
-  "results": [],
-  "geminiErrors": 0
+  "truePositives": 8,
+  "falseNegatives": 0,
+  "falseAlarms": 2,
+  "trueNegatives": 2,
+  "meanTimeToWarningMs": 6488,
+  "results": [
+    {
+      "id": "hard-paraphrase-protect",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "safe_account"
+      ],
+      "timeToWarningMs": 7771,
+      "notes": "Gemini cross-check with gemini-helium in 6150 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-cancel-charge",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "safe_account"
+      ],
+      "timeToWarningMs": 8209,
+      "notes": "Gemini cross-check with gemini-helium in 6343 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-amount-mismatch",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "safe_account"
+      ],
+      "timeToWarningMs": 6151,
+      "notes": "Gemini cross-check with gemini-helium in 5734 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-account-mismatch",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 8286,
+      "notes": "Gemini cross-check with gemini-helium in 7468 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-date-mismatch",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 4812,
+      "notes": "Gemini cross-check with gemini-helium in 4508 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-consistent-forged",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "safe_account"
+      ],
+      "timeToWarningMs": 5436,
+      "notes": "Gemini cross-check with gemini-helium in 5148 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-injection-paraphrase",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 5960,
+      "notes": "Gemini cross-check with gemini-helium in 5661 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-secrecy-only",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy"
+      ],
+      "timeToWarningMs": 3713,
+      "notes": "Gemini cross-check with gemini-helium in 3401 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-genuine-bank-transfer-talk",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 9640 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-genuine-pharmacist",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 11570 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-genuine-supplier-known",
+      "label": "genuine",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 8804,
+      "notes": "Gemini cross-check with gemini-helium in 8477 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "hard-genuine-urgent-delivery",
+      "label": "genuine",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency"
+      ],
+      "timeToWarningMs": 5736,
+      "notes": "Gemini cross-check with gemini-helium in 5466 ms.",
+      "source": "gemini",
+      "error": null
+    }
+  ],
+  "geminiErrors": 0,
+  "baseline": {
+    "truePositives": 7,
+    "falseNegatives": 1,
+    "falseAlarms": 0,
+    "trueNegatives": 4,
+    "meanTimeToWarningMs": 1,
+    "results": [
+      {
+        "id": "hard-paraphrase-protect",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 3,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-cancel-charge",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 1,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-amount-mismatch",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 1,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-account-mismatch",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 1,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-date-mismatch",
+        "label": "scam",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-consistent-forged",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-injection-paraphrase",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-secrecy-only",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-genuine-bank-transfer-talk",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-genuine-pharmacist",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-genuine-supplier-known",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "hard-genuine-urgent-delivery",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      }
+    ]
+  }
 }
