@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server/index.ts",
-    "build": "tsc -p tsconfig.json --noEmit && vite build && node scripts/migrate.mjs",
+    "build": "tsc -p tsconfig.json --noEmit && vite build && node scripts/bundle-api.mjs && node scripts/migrate.mjs",
     "start": "NODE_ENV=production tsx server/index.ts",
     "test": "vitest run",
     "test:browser": "playwright test",

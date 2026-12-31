@@ -1,8 +1,10 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer } from "node:http";
+import { spawnSync } from "node:child_process";
 import { handlePublishedApi, startHoldServer } from "../server/index";
 import { setGeminiTestOverrides } from "../server/gemini";
 import { readBudget, resetBudgetQueue } from "../server/budget-store";
@@ -157,6 +159,32 @@ describe("HTTP analysis routes", () =>
     expect(body.liveModeEnabled).toBe(true);
     expect(body.liveAvailable).toBe(true);
     expect(body.remainingBudget).toBe(150);
+  });
+
+  it("loads the bundled published API with plain Node", async () =>
+  {
+    const bundled = spawnSync(process.execPath, ["scripts/bundle-api.mjs"], {
+      cwd: process.cwd(),
+      encoding: "utf8",
+    });
+    expect(bundled.status).toBe(0);
+    const moduleUrl = pathToFileURL(join(process.cwd(), "api", "[...path].js")).href;
+    const loaded = (await import(moduleUrl)) as {
+      default: (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => Promise<void>;
+    };
+    port = 19100 + Math.floor(Math.random() * 1000);
+    server = createServer((req, res) =>
+    {
+      void loaded.default(req, res);
+    });
+    await new Promise<void>((resolve) =>
+    {
+      server?.listen(port, "127.0.0.1", () => resolve());
+    });
+    const status = await fetch(`http://127.0.0.1:${port}/api/status`);
+    expect(status.status).toBe(200);
+    const body = (await status.json()) as { liveAvailable: boolean };
+    expect(body.liveAvailable).toBe(false);
   });
 
   /**

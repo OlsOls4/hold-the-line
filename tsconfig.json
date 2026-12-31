@@ -14,5 +14,5 @@
     "noUncheckedIndexedAccess": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "scripts", "tests", "video", "api", "vite.config.ts"]
+  "include": ["src", "server", "scripts", "tests", "video", "vite.config.ts"]
 }
