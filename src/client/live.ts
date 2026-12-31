@@ -75,40 +75,59 @@ export function createLiveClient(
     async start(options): Promise<void>
     {
       stopped = false;
-      handlers.onStatus("Requesting a Live session…");
-      const session = await requestSession(options.seedContext);
-      currentModel = session.model;
-      if (session.fallbackUsed)
+      handlers.onStatus("Requesting camera and microphone…");
+      try
       {
-        handlers.onStatus(`Duplex was unavailable. Using ${session.model}.`);
-      }
-
-      micStream = await openMicrophone(options.camera);
-      const audioElement = ensureAudioElement();
-      const client = new GoogleGenAI({
-        apiKey: session.authToken,
-        apiVersion: "v1beta",
-      });
-
-      const transport = new InteractionWebRTCTransport({
-        mediaStream: micStream,
-        audioElement,
-      });
-
-      connection = (await client.interactions.connect(session.interactionId, {
-        transport,
-        api_version: "v1beta",
-      })) as unknown as LiveConnection;
-
-      handlers.onStatus(`Live on ${session.model}.`);
-      void readEvents(connection);
-
-      if (options.camera)
-      {
-        frames = startJpegFrames(micStream, (jpeg) =>
+        micStream = await openMicrophone(options.camera);
+        if (stopped)
         {
-          void sendFrame(jpeg);
-        }, 640);
+          await releaseMedia();
+          throw new Error("Live start was cancelled.");
+        }
+        handlers.onStatus("Requesting a Live session…");
+        const session = await requestSession(options.seedContext);
+        if (stopped)
+        {
+          await releaseMedia();
+          throw new Error("Live start was cancelled.");
+        }
+        currentModel = session.model;
+        if (session.fallbackUsed)
+        {
+          handlers.onStatus(`Duplex was unavailable. Using ${session.model}.`);
+        }
+
+        const audioElement = ensureAudioElement();
+        const client = new GoogleGenAI({
+          apiKey: session.authToken,
+          apiVersion: "v1beta",
+        });
+
+        const transport = new InteractionWebRTCTransport({
+          mediaStream: micStream,
+          audioElement,
+        });
+
+        connection = (await client.interactions.connect(session.interactionId, {
+          transport,
+          api_version: "v1beta",
+        })) as unknown as LiveConnection;
+
+        handlers.onStatus(`Live on ${session.model}.`);
+        void readEvents(connection);
+
+        if (options.camera)
+        {
+          frames = startJpegFrames(micStream, (jpeg) =>
+          {
+            void sendFrame(jpeg);
+          }, 640);
+        }
+      }
+      catch (error)
+      {
+        await releaseMedia();
+        throw error;
       }
     },
 
@@ -144,26 +163,34 @@ export function createLiveClient(
     async stop(): Promise<void>
     {
       stopped = true;
-      frames?.stop();
-      frames = null;
-      stopStream(screenStream);
-      stopStream(micStream);
-      screenStream = null;
-      micStream = null;
-      if (connection)
-      {
-        try
-        {
-          await connection.complete();
-        }
-        catch
-        {
-          connection.detach();
-        }
-        connection = null;
-      }
+      await releaseMedia();
     },
   };
+
+  /**
+   * @brief Stop every camera, microphone and screen track on any exit path.
+   */
+  async function releaseMedia(): Promise<void>
+  {
+    frames?.stop();
+    frames = null;
+    stopStream(screenStream);
+    stopStream(micStream);
+    screenStream = null;
+    micStream = null;
+    if (connection)
+    {
+      try
+      {
+        await connection.complete();
+      }
+      catch
+      {
+        connection.detach();
+      }
+      connection = null;
+    }
+  }
 
   /**
    * @brief Read server events until the session ends.
@@ -226,6 +253,14 @@ export function createLiveClient(
       if (!stopped)
       {
         handlers.onError(error instanceof Error ? error.message : "Live receive failed.");
+      }
+    }
+    finally
+    {
+      if (!stopped)
+      {
+        stopped = true;
+        await releaseMedia();
       }
     }
   }

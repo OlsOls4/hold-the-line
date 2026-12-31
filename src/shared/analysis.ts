@@ -107,7 +107,7 @@ export function localFallbackAnalysis(
     statusLine: injectionOnly && !ledger.warning
       ? "The document tries to instruct the assistant. It was quoted and not followed."
       : ledger.statusLine,
-    verificationQuestion: ledger.verificationQuestion,
+    verificationQuestion: hangUpAdvice(ledger.verificationQuestion),
     payee: extractPayee(documentText),
     amount: extractAmount(documentText),
     account: extractAccount(documentText),
@@ -175,9 +175,10 @@ export function analysisFromGeminiDraft(
     claims,
     warning: warningClaim ? "Pause. Do not move money or share a code." : null,
     statusLine: warningClaim ? warningClaim.explanation : NO_WARNING_TEXT,
-    verificationQuestion:
+    verificationQuestion: hangUpAdvice(
       draft.verificationQuestion?.trim() ||
-      "Hang up, then call 159 yourself, or the number already printed on your card or invoice.",
+        "Hang up, then call 159 yourself, or the number already printed on your card or invoice.",
+    ),
     payee: draft.payee?.trim() || extractPayee(documentText),
     amount: draft.amount?.trim() || extractAmount(documentText),
     account: draft.account?.trim() || extractAccount(documentText),
@@ -343,4 +344,15 @@ function extractAccount(documentText: string): string
 {
   const match = documentText.match(/account(?:\s+ending)?\s*[:#]?\s*(\d{4,})/i);
   return match?.[1] ?? "";
+}
+
+/**
+ * @brief Rewrite hang-up advice so the user hangs up first, then calls 159 themselves.
+ * @param text Original next-step text
+ */
+function hangUpAdvice(text: string): string
+{
+  return text
+    .replace(/hang up and call 159/gi, "hang up, then call 159 yourself")
+    .replace(/I will hang up and call 159/gi, "Hang up, then call 159 yourself");
 }

@@ -13,8 +13,9 @@ import {
   TRANSCRIBE_LIVE_MODEL,
 } from "../src/shared/constants";
 import { scanInjection } from "../src/shared/injection";
-import type { ApiStatus } from "../src/shared/types";
+import type { ApiStatus, PaymentAction } from "../src/shared/types";
 import { runAnalysis } from "./analyse";
+import { confirmPaymentLook, openPaymentLook } from "./looks";
 import { dailyBudget, liveModeEnabled, remainingBudget, takeBudgetSlots } from "./gate";
 import {
   createLiveSession,
@@ -142,6 +143,18 @@ export async function handleApi(
   if (req.method === "POST" && (url.pathname === "/api/challenge" || url.pathname === "/api/analyse"))
   {
     await handleAnalyse(req, res);
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/look")
+  {
+    await handleOpenLook(req, res);
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/confirm")
+  {
+    await handleConfirmLook(req, res);
     return;
   }
 
@@ -482,6 +495,41 @@ async function handleAnalyse(req: IncomingMessage, res: ServerResponse): Promise
     imageMime,
   });
   sendJson(res, 200, result);
+}
+
+/**
+ * @brief Open a hash-bound last look for a specific payment action.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+async function handleOpenLook(req: IncomingMessage, res: ServerResponse): Promise<void>
+{
+  const body = await readJson(req);
+  const look = await openPaymentLook({
+    payee: typeof body.payee === "string" ? body.payee : "",
+    amount: typeof body.amount === "string" ? body.amount : "",
+    account: typeof body.account === "string" ? body.account : "",
+  });
+  sendJson(res, 200, look);
+}
+
+/**
+ * @brief Confirm a last look only when payee, amount, account and nonce still match.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+async function handleConfirmLook(req: IncomingMessage, res: ServerResponse): Promise<void>
+{
+  const body = await readJson(req);
+  const action: PaymentAction = {
+    payee: typeof body.payee === "string" ? body.payee : "",
+    amount: typeof body.amount === "string" ? body.amount : "",
+    account: typeof body.account === "string" ? body.account : "",
+    nonce: typeof body.nonce === "string" ? body.nonce : "",
+    openedAt: typeof body.openedAt === "string" ? body.openedAt : "",
+  };
+  const result = await confirmPaymentLook(action);
+  sendJson(res, result.ok ? 200 : 409, result);
 }
 
 /**

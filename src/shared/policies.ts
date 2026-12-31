@@ -15,7 +15,7 @@ export const POLICIES: Record<PolicyId, Policy> = {
     title: "Bank or payment call",
     summary: "Checks a caller against a letter, text or phone screen.",
     verificationQuestion:
-      "I will hang up and call 159, or the number on my card. I will not use a number you give me.",
+      "Hang up, then call 159 yourself, or the number on my card. I will not use a number you give me.",
     unsafePatterns: [
       { id: "safe_account", pattern: /\bsafe account\b/i, label: "Asks to move money to a safe account" },
       { id: "transfer", pattern: /\b(confirm transfer|move (your )?(money|funds)|transfer (your )?(money|funds))\b/i, label: "Asks to move or confirm a transfer" },
