@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { handlePublishedApi } from "../server/index";
+import { handlePublishedApi } from "./index";
 
 export const config = {
   maxDuration: 60,
