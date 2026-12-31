@@ -1,0 +1,15 @@
+{
+  "status": "not_yet_run",
+  "ranAt": null,
+  "models": [],
+  "disclosure": "Evaluation has not been run. Numbers appear here only after npm run eval measures them against the labelled synthetic scenarios.",
+  "scenarioCount": 20,
+  "scamCount": 10,
+  "genuineCount": 10,
+  "truePositives": null,
+  "falseNegatives": null,
+  "falseAlarms": null,
+  "trueNegatives": null,
+  "meanTimeToWarningMs": null,
+  "results": []
+}

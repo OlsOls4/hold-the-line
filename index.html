@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hold the Line</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/client/styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <p class="eyebrow">Foundation build</p>
+      <h1>Hold the Line</h1>
+      <p class="lede">
+        Live Gemini session, timed replay, and tool events. The product concept is still being confirmed.
+      </p>
+    </header>
+    <main id="main">
+      <section class="card" aria-labelledby="replay-heading">
+        <h2 id="replay-heading">Replay</h2>
+        <p id="replay-banner" class="banner">Loading replay fixture…</p>
+        <div class="actions">
+          <button id="play-replay" type="button">Play replay</button>
+          <button id="stop-replay" type="button" class="secondary">Stop</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="live-heading">
+        <h2 id="live-heading">Try it live</h2>
+        <p id="live-status" class="status">Checking whether Live mode is available…</p>
+        <div class="actions">
+          <button id="start-live" type="button">Start microphone</button>
+          <button id="start-camera" type="button" class="secondary">Mic and camera</button>
+          <button id="share-screen" type="button" class="secondary">Share screen</button>
+          <button id="stop-live" type="button" class="secondary">Stop</button>
+        </div>
+        <label class="field">
+          Seed context at session start
+          <textarea id="seed-context" rows="3" placeholder="Optional. Sent as silent history when the session is created."></textarea>
+        </label>
+      </section>
+
+      <section class="card" aria-labelledby="captions-heading">
+        <h2 id="captions-heading">Live captions and events</h2>
+        <ol id="log" class="log" aria-live="polite"></ol>
+      </section>
+    </main>
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>

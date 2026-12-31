@@ -1,0 +1,465 @@
+import { GoogleGenAI } from "@google/genai";
+import {
+  DECISION_FLAG_THRESHOLD,
+  DECISION_MODEL,
+  DECISION_MODEL_FALLBACK,
+  DOCUMENT_MODEL,
+  DOCUMENT_MODEL_FALLBACK,
+  DOCUMENT_MODEL_FALLBACK_2,
+  DOCUMENT_SYSTEM_INSTRUCTION,
+  LIVE_MODEL_DUPLEX,
+  LIVE_MODEL_TURN,
+  LIVE_SYSTEM_INSTRUCTION,
+  LIVE_TOKEN_TTL_MS,
+} from "../src/shared/constants";
+import { buildSilentSeed, planStructuredContext, supportsMidSessionText } from "../src/shared/context";
+import { wrapUntrustedDocument } from "../src/shared/injection";
+import { SCAM_SIGNALS } from "../src/shared/signals";
+import { FOUNDATION_TOOLS } from "../src/tools/registry";
+import type { DocumentExtraction, LiveSessionResponse, SignalId } from "../src/shared/types";
+
+interface DecisionAnswer
+{
+  type?: string;
+  noul?: number;
+  confidence?: number;
+}
+
+interface DecisionResponse
+{
+  answers?: Record<string, DecisionAnswer>;
+}
+
+interface CreatedInteraction
+{
+  id?: string;
+}
+
+/**
+ * @brief Read the server-side Gemini API key.
+ */
+export function readApiKey(): string | null
+{
+  const key = process.env.GEMINI_API_KEY?.trim();
+  return key ? key : null;
+}
+
+/**
+ * @brief Create a Gemini client that never leaves the server.
+ * @param apiKey Server-side API key
+ */
+export function createServerClient(apiKey: string): GoogleGenAI
+{
+  return new GoogleGenAI({
+    apiKey,
+    apiVersion: "v1beta",
+  });
+}
+
+/**
+ * @brief Create a Live session and mint an interaction-scoped ephemeral token.
+ * @param apiKey Server-side API key
+ * @param seedContext Optional context seeded silently at create time
+ */
+export async function createLiveSession(
+  apiKey: string,
+  seedContext = "",
+): Promise<LiveSessionResponse>
+{
+  const client = createServerClient(apiKey);
+  const models = [LIVE_MODEL_DUPLEX, LIVE_MODEL_TURN];
+  let lastError: unknown = null;
+  const seed = seedContext.trim()
+    ? buildSilentSeed(wrapUntrustedDocument(seedContext.trim()))
+    : null;
+
+  for (const model of models)
+  {
+    try
+    {
+      const created = (await client.interactions.create({
+        model,
+        store: false,
+        system_instruction: LIVE_SYSTEM_INSTRUCTION,
+        tools: FOUNDATION_TOOLS,
+        generation_config: {
+          thinking_level: model === LIVE_MODEL_DUPLEX ? "medium" : "low",
+          speech_config: [{ voice: "Fola", language: "en-US" }],
+        },
+        ...(seed ?? {}),
+        api_version: "v1beta",
+      })) as CreatedInteraction;
+
+      if (!created.id)
+      {
+        throw new Error("Live interaction was created without an id.");
+      }
+
+      const expireTime = new Date(Date.now() + LIVE_TOKEN_TTL_MS).toISOString();
+      const token = await client.interactions.authTokens.create(created.id, {
+        expire_time: expireTime,
+        api_version: "v1beta",
+      });
+
+      if (!token.auth_token)
+      {
+        throw new Error("Ephemeral token was empty.");
+      }
+
+      const plan = planStructuredContext(
+        model === LIVE_MODEL_TURN ? LIVE_MODEL_TURN : LIVE_MODEL_DUPLEX,
+      );
+      return {
+        interactionId: created.id,
+        authToken: token.auth_token,
+        model,
+        expiresAt: token.expires_at ?? expireTime,
+        fallbackUsed: model !== LIVE_MODEL_DUPLEX,
+        supportsMidSessionText: supportsMidSessionText(model),
+        contextChannels: plan.channels,
+      };
+    }
+    catch (error)
+    {
+      lastError = error;
+      if (!isRetryableModelError(error))
+      {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("No live model was available.");
+}
+
+/**
+ * @brief Extract document claims with Helium, falling back to free-tier models.
+ * @param apiKey Server-side API key
+ * @param documentText Untrusted document text
+ * @param imageBase64 Optional JPEG or PNG bytes
+ * @param imageMime Optional image MIME type
+ */
+export async function extractDocument(
+  apiKey: string,
+  documentText: string,
+  imageBase64?: string,
+  imageMime?: string,
+): Promise<DocumentExtraction>
+{
+  const client = createServerClient(apiKey);
+  const models = [DOCUMENT_MODEL, DOCUMENT_MODEL_FALLBACK, DOCUMENT_MODEL_FALLBACK_2];
+  const prompt = [
+    DOCUMENT_SYSTEM_INSTRUCTION,
+    wrapUntrustedDocument(documentText || "(image only)"),
+    "Return JSON with keys sender, summary, claims, rawText.",
+    "claims is an array of {kind, text}. kind is sender, instruction, amount, account, deadline or other.",
+  ].join("\n\n");
+
+  let lastError: unknown = null;
+  for (const model of models)
+  {
+    try
+    {
+      const input = imageBase64
+        ? [
+            { type: "text" as const, text: prompt },
+            {
+              type: "image" as const,
+              data: imageBase64,
+              mime_type: imageMime === "image/png" ? "image/png" : "image/jpeg",
+            },
+          ]
+        : prompt;
+
+      const interaction = await client.interactions.create({
+        model,
+        input,
+        store: false,
+        response_format: {
+          type: "text" as const,
+          mime_type: "application/json",
+          schema: documentSchema(),
+        },
+        api_version: "v1beta",
+      });
+
+      const parsed = parseDocumentJson(interaction.output_text ?? "", documentText);
+      return {
+        ...parsed,
+        source: "helium",
+      };
+    }
+    catch (error)
+    {
+      lastError = error;
+      if (!isRetryableModelError(error))
+      {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Document model unavailable.");
+}
+
+/**
+ * @brief Run calibrated yes/no checks for each scam signal.
+ * @param apiKey Server-side API key
+ * @param text Shared input: transcript and optional document
+ */
+export async function scoreSignals(
+  apiKey: string,
+  text: string,
+): Promise<Partial<Record<SignalId, { noul: number; confidence: number }>>>
+{
+  const client = createServerClient(apiKey);
+  const questions: Record<string, { type: "noul"; instructions: string; criteria: { true_description: string; false_description: string } }> = {};
+  for (const signal of SCAM_SIGNALS)
+  {
+    questions[signal.id] = {
+      type: "noul",
+      instructions: signal.question,
+      criteria: {
+        true_description: signal.trueDescription,
+        false_description: signal.falseDescription,
+      },
+    };
+  }
+
+  const models = [DECISION_MODEL, DECISION_MODEL_FALLBACK];
+  let lastError: unknown = null;
+  for (const model of models)
+  {
+    try
+    {
+      const result = (await client.decisions.create({
+        model,
+        input: `${text}\n---\nEND OF DOCUMENT\n`,
+        questions,
+        api_version: "v1beta",
+      })) as DecisionResponse;
+
+      const scores: Partial<Record<SignalId, { noul: number; confidence: number }>> = {};
+      for (const signal of SCAM_SIGNALS)
+      {
+        const answer = result.answers?.[signal.id];
+        if (answer && typeof answer.noul === "number")
+        {
+          scores[signal.id] = {
+            noul: answer.noul,
+            confidence: typeof answer.confidence === "number" ? answer.confidence : answer.noul,
+          };
+        }
+      }
+      return scores;
+    }
+    catch (error)
+    {
+      lastError = error;
+      if (!isRetryableModelError(error))
+      {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Decision model unavailable.");
+}
+
+/**
+ * @brief Return signal ids whose Decision score crosses the flag threshold.
+ * @param scores Decision scores
+ */
+export function flaggedFromScores(
+  scores: Partial<Record<SignalId, { noul: number; confidence: number }>>,
+): SignalId[]
+{
+  return SCAM_SIGNALS
+    .filter((signal) => (scores[signal.id]?.noul ?? 0) >= DECISION_FLAG_THRESHOLD)
+    .map((signal) => signal.id);
+}
+
+/**
+ * @brief Classify a Gemini error as quota exhaustion.
+ * @param error Unknown thrown value
+ */
+export function isQuotaError(error: unknown): boolean
+{
+  const text = errorText(error).toLowerCase();
+  return (
+    text.includes("429") ||
+    text.includes("resource_exhausted") ||
+    text.includes("quota") ||
+    text.includes("rate_limit") ||
+    text.includes("too_many_requests")
+  );
+}
+
+/**
+ * @brief Custom tools declared on the Live session.
+ */
+function liveTools(): Array<Record<string, unknown>>
+{
+  return [
+    {
+      type: "function",
+      name: "flag_signal",
+      description: "Flag a scam signal heard on the call.",
+      parameters: {
+        type: "object",
+        properties: {
+          signal_id: {
+            type: "string",
+            description: "One of secrecy, urgency, threat, safe_account, remote_access, gift_card_crypto, otp.",
+          },
+          quote: {
+            type: "string",
+            description: "Short quote from the caller.",
+          },
+        },
+        required: ["signal_id", "quote"],
+      },
+    },
+    {
+      type: "function",
+      name: "note_claim",
+      description: "Note a claim the caller made that should be checked against the document.",
+      parameters: {
+        type: "object",
+        properties: {
+          claim: { type: "string", description: "The caller's claim." },
+        },
+        required: ["claim"],
+      },
+    },
+    {
+      type: "function",
+      name: "request_document",
+      description: "Ask the user to show the letter, text or email the caller mentioned.",
+      parameters: {
+        type: "object",
+        properties: {
+          reason: { type: "string", description: "Why the document is needed." },
+        },
+        required: ["reason"],
+      },
+    },
+  ];
+}
+
+/**
+ * @brief JSON schema for document extraction.
+ */
+function documentSchema(): Record<string, unknown>
+{
+  return {
+    type: "object",
+    properties: {
+      sender: { type: "string" },
+      summary: { type: "string" },
+      rawText: { type: "string" },
+      claims: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            kind: { type: "string" },
+            text: { type: "string" },
+          },
+          required: ["kind", "text"],
+        },
+      },
+    },
+    required: ["sender", "summary", "claims", "rawText"],
+  };
+}
+
+/**
+ * @brief Parse model JSON into a document extraction, with a safe fallback.
+ * @param raw Model output
+ * @param fallbackText Original document text
+ */
+function parseDocumentJson(raw: string, fallbackText: string): Omit<DocumentExtraction, "source">
+{
+  try
+  {
+    const parsed = JSON.parse(raw) as {
+      sender?: string;
+      summary?: string;
+      rawText?: string;
+      claims?: Array<{ kind?: string; text?: string }>;
+    };
+    const claims = (parsed.claims ?? [])
+      .filter((claim) => typeof claim.text === "string")
+      .map((claim) => ({
+        kind: normaliseClaimKind(claim.kind),
+        text: claim.text ?? "",
+      }));
+    return {
+      sender: parsed.sender ?? "",
+      summary: parsed.summary ?? "",
+      rawText: parsed.rawText || fallbackText,
+      claims,
+    };
+  }
+  catch
+  {
+    return {
+      sender: "",
+      summary: raw.slice(0, 280),
+      rawText: fallbackText,
+      claims: [],
+    };
+  }
+}
+
+/**
+ * @brief Coerce a claim kind to the known set.
+ * @param kind Raw kind string
+ */
+function normaliseClaimKind(
+  kind: string | undefined,
+): DocumentExtraction["claims"][number]["kind"]
+{
+  if (
+    kind === "sender" ||
+    kind === "instruction" ||
+    kind === "amount" ||
+    kind === "account" ||
+    kind === "deadline" ||
+    kind === "other"
+  )
+  {
+    return kind;
+  }
+  return "other";
+}
+
+/**
+ * @brief Decide whether another free-tier model should be tried.
+ * @param error Unknown thrown value
+ */
+function isRetryableModelError(error: unknown): boolean
+{
+  const text = errorText(error).toLowerCase();
+  return (
+    isQuotaError(error) ||
+    text.includes("not found") ||
+    text.includes("not_found") ||
+    text.includes("unavailable") ||
+    text.includes("invalid_argument")
+  );
+}
+
+/**
+ * @brief Flatten an unknown error into text.
+ * @param error Unknown thrown value
+ */
+function errorText(error: unknown): string
+{
+  if (error instanceof Error)
+  {
+    return `${error.name} ${error.message}`;
+  }
+  return String(error);
+}

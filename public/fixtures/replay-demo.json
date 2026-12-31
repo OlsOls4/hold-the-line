@@ -1,0 +1,41 @@
+{
+  "kind": "placeholder",
+  "label": "PLACEHOLDER fixture — not real Gemini output",
+  "disclosure": "Staged timed replay for the foundation demo. Record a real run with npm run record once a key is available. Do not treat these events as measured Gemini output.",
+  "title": "Foundation replay",
+  "recordedAt": null,
+  "models": [],
+  "events": [
+    {
+      "atMs": 0,
+      "type": "status",
+      "text": "Placeholder replay started. No Gemini call is being made."
+    },
+    {
+      "atMs": 800,
+      "type": "caption",
+      "speaker": "user",
+      "text": "The microphone is listening."
+    },
+    {
+      "atMs": 2200,
+      "type": "tool",
+      "text": "emit_event · notice · A structured live event arrived.",
+      "payload": {
+        "name": "emit_event",
+        "kind": "notice"
+      }
+    },
+    {
+      "atMs": 4000,
+      "type": "caption",
+      "speaker": "model",
+      "text": "I can see the frame you shared."
+    },
+    {
+      "atMs": 5600,
+      "type": "status",
+      "text": "Replay finished. This was a placeholder fixture."
+    }
+  ]
+}

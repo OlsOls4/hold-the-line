@@ -1,0 +1,139 @@
+:root {
+  color-scheme: dark;
+  --bg: #12110f;
+  --card: #1c1a17;
+  --text: #f4efe6;
+  --muted: #c9c0b2;
+  --line: #3a342c;
+  --amber: #e0a14a;
+  --focus: #f0d7a8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--amber);
+  color: #1a140c;
+  padding: 0.5rem 0.8rem;
+}
+
+.top,
+main {
+  width: min(920px, calc(100% - 2rem));
+  margin: 0 auto;
+}
+
+.top {
+  padding: 2rem 0 1rem;
+}
+
+.eyebrow {
+  margin: 0;
+  color: var(--amber);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+
+h1 {
+  margin: 0.3rem 0;
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  line-height: 1.05;
+}
+
+.lede,
+.status,
+.banner {
+  color: var(--muted);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 1.2rem 1.3rem 1.4rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.6rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin: 0.8rem 0;
+}
+
+button {
+  min-height: 3.2rem;
+  padding: 0.6rem 1.1rem;
+  border: 0;
+  border-radius: 12px;
+  background: var(--amber);
+  color: #1a140c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #2a261f;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+button:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+textarea {
+  width: 100%;
+  background: #141210;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.7rem;
+  font: inherit;
+}
+
+.log {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.log li {
+  margin: 0.45rem 0;
+}
+
+.banner.placeholder {
+  color: #f0d7a8;
+}
