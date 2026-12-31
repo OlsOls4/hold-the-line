@@ -4,9 +4,7 @@ import {
   DECISION_FLAG_THRESHOLD,
   DECISION_MODEL,
   DECISION_MODEL_FALLBACK,
-  DOCUMENT_MODEL,
-  DOCUMENT_MODEL_FALLBACK,
-  DOCUMENT_MODEL_FALLBACK_2,
+  CROSS_CHECK_MODELS,
   DOCUMENT_SYSTEM_INSTRUCTION,
   LIVE_MODEL_DUPLEX,
   LIVE_MODEL_TURN,
@@ -245,7 +243,7 @@ export async function extractDocument(
 ): Promise<DocumentExtraction>
 {
   const client = createServerClient(apiKey);
-  const models = [DOCUMENT_MODEL, DOCUMENT_MODEL_FALLBACK, DOCUMENT_MODEL_FALLBACK_2];
+  const models = CROSS_CHECK_MODELS;
   const prompt = [
     DOCUMENT_SYSTEM_INSTRUCTION,
     wrapUntrustedDocument(documentText || "(image only)"),
@@ -523,7 +521,7 @@ export async function crossCheckCall(
   }
 
   const client = createServerClient(apiKey);
-  const models = [DOCUMENT_MODEL, DOCUMENT_MODEL_FALLBACK, DOCUMENT_MODEL_FALLBACK_2];
+  const models = CROSS_CHECK_MODELS;
   const prompt = [
     "CALLER TRANSCRIPT START",
     callerText || "(nothing heard yet)",

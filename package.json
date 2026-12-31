@@ -14,7 +14,8 @@
     "eval": "tsx scripts/eval.ts",
     "eval:local": "tsx scripts/eval-local.ts",
     "samples": "python3 scripts/make-samples.py",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "video": "tsx video/make-demo.ts"
   },
   "engines": {
     "node": ">=22"

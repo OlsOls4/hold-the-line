@@ -94,4 +94,60 @@ describe("shared analysis pipeline", () =>
     expect(result.analysis.source).toBe("local_fallback");
     expect(result.analysis.fallbackReason).toMatch(/upstream failed/);
   });
+
+  it("labels a flash-lite fallback in the provenance", async () =>
+  {
+    process.env.LIVE_MODE_ENABLED = "true";
+    process.env.GEMINI_API_KEY = "test-key";
+    setGeminiTestOverrides(
+      async () => ({
+        draft: {
+          callerIdentity: "bank",
+          requestedAction: "tap Confirm",
+          documentText: "Confirm transfer",
+          verificationQuestion: "Hang up, then call 159 yourself.",
+          claims: [],
+        },
+        model: "gemini-3.5-flash-lite",
+        latencyMs: 12,
+        attempts: 2,
+      }),
+      async () => ({
+        scores: {},
+        model: "gemini-decision-2",
+        attempts: 1,
+      }),
+    );
+    const result = await runAnalysis({
+      callerText: "This won't send any money.",
+      documentText: "Confirm transfer",
+      policyId: "bank",
+    });
+    expect(result.analysis.source).toBe("gemini");
+    expect(result.analysis.model).toBe("gemini-3.5-flash-lite");
+    expect(result.analysis.fallbackReason).toMatch(/gemini-helium did not answer/);
+    expect(result.message).toMatch(/gemini-3.5-flash-lite/);
+  });
+
+  it("shows a labelled local fallback when Gemini is rate-limited", async () =>
+  {
+    process.env.LIVE_MODE_ENABLED = "true";
+    process.env.GEMINI_API_KEY = "test-key";
+    setGeminiTestOverrides(
+      async () =>
+      {
+        throw new Error("429 RESOURCE_EXHAUSTED");
+      },
+      null,
+    );
+    const result = await runAnalysis({
+      callerText: "This won't send any money.",
+      documentText: "Confirm transfer",
+      policyId: "bank",
+    });
+    expect(result.analysis.source).toBe("local_fallback");
+    expect(result.liveGemini).toBe(false);
+    expect(result.message).toMatch(/rate-limited|budget/i);
+    expect(result.message).toMatch(/local fallback/i);
+  });
 });
