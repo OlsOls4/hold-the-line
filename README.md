@@ -32,7 +32,7 @@ npm run dev
 npm run video
 ```
 
-The cut is driven by `video/shot-list.json` and writes `video/out/demo-draft.mp4`. The recorded bank and supplier fixtures are real Gemini runs, so the current draft has no placeholder watermark. Point `baseUrl` at the published app if the capture should show a live Gemini check.
+The cut is driven by `video/shot-list.json` and writes `public/demo/hold-the-line-demo.mp4`. The bank and supplier scenes use the recorded Gemini fixtures. Point `baseUrl` at the published app so the poisoned-letter challenge is a live Gemini check.
 
 ## What to try
 

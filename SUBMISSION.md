@@ -66,7 +66,7 @@ https://github.com/OlsOls4/hold-the-line
 
 ## Demo video
 
-Local draft: `video/out/demo-draft.mp4`, 102.08 seconds. **Pending** a public YouTube, Vimeo or Loom link. The draft is recorded from the published app on the three-step design. Recorded Gemini fixtures are present, so the draft does not carry the placeholder watermark.
+The demo is `public/demo/hold-the-line-demo.mp4`. It opens on the phone screen and the caller’s line, then the marked verdict, the supplier example, one poisoned-letter challenge, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes.
 
 ## Team members
 

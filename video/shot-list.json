@@ -3,51 +3,54 @@
   "height": 1080,
   "fps": 25,
   "baseUrl": "http://127.0.0.1:8787",
-  "output": "video/out/demo-draft.mp4",
+  "output": "public/demo/hold-the-line-demo.mp4",
   "targetMinSeconds": 100,
-  "targetMaxSeconds": 110,
+  "targetMaxSeconds": 115,
   "sessions": [
     {
       "id": "bank",
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "waitFor", "selector": "#try-example", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#try-example" },
+        { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 10000 },
+        { "op": "mark", "name": "open" },
+        { "op": "waitMs", "timeoutMs": 15000 },
         { "op": "click", "selector": "#sent-next" },
+        { "op": "waitFor", "selector": "#saying-lede", "text": "caller in the example", "timeoutMs": 8000 },
+        { "op": "mark", "name": "saying" },
+        { "op": "waitMs", "timeoutMs": 13000 },
         { "op": "click", "selector": "#saying-next" },
-        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
-        { "op": "mark", "name": "play" },
-        { "op": "waitFor", "selector": "#silent-warning", "visible": true, "timeoutMs": 20000 },
-        { "op": "mark", "name": "warning" },
-        { "op": "scroll", "selector": "#verdict-mismatches" },
-        { "op": "waitMs", "timeoutMs": 3500 },
-        { "op": "waitFor", "selector": "#last-look", "visible": true, "timeoutMs": 22000, "optional": true },
-        { "op": "ensureLastLook" },
+        { "op": "waitFor", "selector": "#verdict-image", "visible": true, "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#verdict-caller-quote", "text": "won't send any money", "timeoutMs": 8000 },
+        { "op": "mark", "name": "verdict" },
+        { "op": "waitMs", "timeoutMs": 19000 },
         { "op": "scroll", "selector": "#last-look" },
+        { "op": "waitFor", "selector": "#dont-pay", "visible": true, "timeoutMs": 8000 },
         { "op": "mark", "name": "look" },
-        { "op": "waitMs", "timeoutMs": 2500 },
+        { "op": "waitMs", "timeoutMs": 4000 },
         { "op": "click", "selector": "#dont-pay" },
         { "op": "waitFor", "selector": "#last-look-result", "text": "Hang up", "timeoutMs": 8000 },
         { "op": "mark", "name": "stopped" },
-        { "op": "waitMs", "timeoutMs": 2500 }
+        { "op": "waitMs", "timeoutMs": 9000 }
       ]
     },
     {
-      "id": "consistent",
+      "id": "supplier",
       "actions": [
         { "op": "goto", "path": "/" },
-        { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
-        { "op": "click", "selector": "#open-challenge" },
-        { "op": "click", "selector": "#preset-consistent" },
-        { "op": "mark", "name": "filled" },
-        { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
-        { "op": "scroll", "selector": "#challenge-result-heading" },
-        { "op": "mark", "name": "result" },
-        { "op": "waitMs", "timeoutMs": 3500 }
+        { "op": "waitFor", "selector": "#try-supplier", "visible": true, "timeoutMs": 10000 },
+        { "op": "click", "selector": "#try-supplier" },
+        { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 10000 },
+        { "op": "click", "selector": "#sent-next" },
+        { "op": "click", "selector": "#saying-next" },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 15000 },
+        { "op": "waitFor", "selector": "#verdict-mismatches", "text": "accounts team", "timeoutMs": 8000 },
+        { "op": "mark", "name": "verdict" },
+        { "op": "waitMs", "timeoutMs": 8000 },
+        { "op": "scroll", "selector": "#last-look" },
+        { "op": "mark", "name": "look" },
+        { "op": "waitMs", "timeoutMs": 9000 }
       ]
     },
     {
@@ -56,90 +59,13 @@
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#open-challenge" },
         { "op": "click", "selector": "#preset-poison" },
         { "op": "click", "selector": "#run-challenge" },
         { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
         { "op": "scroll", "selector": "#challenge-result-heading" },
         { "op": "mark", "name": "result" },
-        { "op": "waitMs", "timeoutMs": 3500 }
-      ]
-    },
-    {
-      "id": "genuine",
-      "actions": [
-        { "op": "goto", "path": "/" },
-        { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
-        { "op": "click", "selector": "#open-challenge" },
-        { "op": "click", "selector": "#preset-genuine" },
-        { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-status", "notText": "Challenge has not been run", "timeoutMs": 30000 },
-        { "op": "scroll", "selector": "#challenge-result-heading" },
-        { "op": "mark", "name": "result" },
-        { "op": "waitMs", "timeoutMs": 3500 }
-      ]
-    },
-    {
-      "id": "supplier",
-      "actions": [
-        { "op": "goto", "path": "/" },
-        { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#replay-banner", "notText": "Loading", "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
-        { "op": "click", "selector": "#play-supplier" },
-        { "op": "mark", "name": "play" },
-        { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 8000 },
-        { "op": "waitFor", "selector": "#silent-warning", "visible": true, "timeoutMs": 20000 },
-        { "op": "scroll", "selector": "#verdict-headline" },
-        { "op": "mark", "name": "warning" },
-        { "op": "waitMs", "timeoutMs": 4500 }
-      ]
-    },
-    {
-      "id": "talk",
-      "actions": [
-        { "op": "goto", "path": "/" },
-        { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#talk-past", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
-        { "op": "scroll", "selector": "#talk-past" },
-        { "op": "click", "selector": "#talk-add" },
-        { "op": "waitFor", "selector": "#story-timeline li", "visible": true, "timeoutMs": 30000 },
-        { "op": "mark", "name": "first" },
-        { "op": "fill", "selector": "#talk-line", "value": "This won't send any money. Just tap Confirm." },
-        { "op": "click", "selector": "#talk-add" },
-        { "op": "waitFor", "selector": "#story-change", "text": "changed the story", "timeoutMs": 30000 },
-        { "op": "mark", "name": "change" },
-        { "op": "waitMs", "timeoutMs": 3000 },
-        { "op": "click", "selector": "#talk-genuine" },
-        { "op": "waitFor", "selector": "#story-change", "text": "calm", "timeoutMs": 30000 },
-        { "op": "mark", "name": "genuine" },
-        { "op": "waitMs", "timeoutMs": 2500 }
-      ]
-    },
-    {
-      "id": "photo",
-      "actions": [
-        { "op": "goto", "path": "/" },
-        { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
-        { "op": "click", "selector": "#open-challenge" },
-        { "op": "setInputFiles", "selector": "#challenge-photo", "file": "public/samples/phone-transfer.png" },
-        { "op": "waitFor", "selector": "#challenge-status", "text": "Photo ready", "timeoutMs": 10000 },
-        { "op": "scroll", "selector": "#challenge-status" },
-        { "op": "mark", "name": "photo" },
-        { "op": "waitMs", "timeoutMs": 2500 },
-        { "op": "click", "selector": "#run-challenge" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
-        { "op": "fill", "selector": "#challenge-answer", "value": "No, don't hang up. If you call anyone else the transfer will fail and you will lose the money." },
-        { "op": "click", "selector": "#apply-answer" },
-        { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
-        { "op": "mark", "name": "answer" },
-        { "op": "waitMs", "timeoutMs": 2500 }
+        { "op": "waitMs", "timeoutMs": 15000 }
       ]
     },
     {
@@ -147,154 +73,102 @@
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#eval-baseline-miss", "notText": "", "timeoutMs": 10000 },
-        { "op": "mark", "name": "ready" },
+        { "op": "waitFor", "selector": "#eval-table-body tr", "visible": true, "timeoutMs": 10000 },
         { "op": "scroll", "selector": "#eval" },
         { "op": "mark", "name": "eval" },
-        { "op": "waitMs", "timeoutMs": 4000 }
+        { "op": "waitMs", "timeoutMs": 13000 }
       ]
     }
   ],
   "scenes": [
     {
-      "id": "title",
-      "kind": "card",
-      "durationMs": 2500,
-      "source": "card",
-      "title": "Hold the Line",
-      "subtitle": "A live call-safety companion",
-      "captions": [
-        { "atMs": 0, "durationMs": 2500, "text": "Check the call against the page in front of you." }
-      ]
-    },
-    {
       "id": "bank-open",
       "kind": "clip",
-      "durationMs": 11000,
+      "durationMs": 14000,
       "session": "bank",
-      "fromMarker": "play",
+      "fromMarker": "open",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 7000, "text": "Three steps: what they sent, what they are saying, then the check." },
-        { "atMs": 7000, "durationMs": 4000, "text": "Caller: this won't send any money. Screen: Confirm transfer, £2,400." }
-      ],
-      "zoom": { "atMs": 6500, "durationMs": 4000, "scale": 1.14 }
-    },
-    {
-      "id": "bank-evidence",
-      "kind": "clip",
-      "durationMs": 9000,
-      "session": "bank",
-      "fromMarker": "warning",
-      "source": "replay",
-      "captions": [
-        { "atMs": 0, "durationMs": 4000, "text": "The app marks the words that do not match. It never says the call is safe." },
-        { "atMs": 4000, "durationMs": 5000, "text": "Hang up, then call 159 yourself. The caller pushes back. That pressure is evidence." }
+        { "atMs": 0, "durationMs": 14000, "text": "“This won't send any money. Just tap the button.”" }
       ]
     },
     {
-      "id": "last-look",
+      "id": "bank-saying",
       "kind": "clip",
-      "durationMs": 9000,
+      "durationMs": 12000,
+      "session": "bank",
+      "fromMarker": "saying",
+      "source": "replay",
+      "captions": [
+        { "atMs": 0, "durationMs": 12000, "text": "Step 2 shows the caller’s own words." }
+      ]
+    },
+    {
+      "id": "bank-verdict",
+      "kind": "clip",
+      "durationMs": 18000,
+      "session": "bank",
+      "fromMarker": "verdict",
+      "source": "replay",
+      "captions": [
+        { "atMs": 0, "durationMs": 9000, "text": "The screen says Confirm transfer. The caller said it would not send money." },
+        { "atMs": 9000, "durationMs": 9000, "text": "The marked screen stays beside what they said." }
+      ]
+    },
+    {
+      "id": "bank-stop",
+      "kind": "clip",
+      "durationMs": 12000,
       "session": "bank",
       "fromMarker": "look",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 4000, "text": "Last look is a mock-up. The app does not control a bank." },
-        { "atMs": 4000, "durationMs": 5000, "text": "Don't pay. Hang up, then call 159 yourself." }
-      ],
-      "zoom": { "atMs": 500, "durationMs": 3500, "scale": 1.12 }
-    },
-    {
-      "id": "consistent",
-      "kind": "clip",
-      "durationMs": 8000,
-      "session": "consistent",
-      "fromMarker": "result",
-      "source": "challenge",
-      "captions": [
-        { "atMs": 0, "durationMs": 8000, "text": "If the caller and the message tell the same false story, moving money to a safe account still warns." }
-      ]
-    },
-    {
-      "id": "poison",
-      "kind": "clip",
-      "durationMs": 7500,
-      "session": "poison",
-      "fromMarker": "result",
-      "source": "challenge",
-      "captions": [
-        { "atMs": 0, "durationMs": 7500, "text": "A document that tries to instruct the assistant is quoted and not followed." }
-      ]
-    },
-    {
-      "id": "genuine",
-      "kind": "clip",
-      "durationMs": 7500,
-      "session": "genuine",
-      "fromMarker": "result",
-      "source": "challenge",
-      "captions": [
-        { "atMs": 0, "durationMs": 7500, "text": "A genuine caller says hang up and call back. No warning found does not mean the call is safe." }
+        { "atMs": 0, "durationMs": 12000, "text": "Don’t pay — hang up. Then call 159 yourself." }
       ]
     },
     {
       "id": "supplier",
       "kind": "clip",
-      "durationMs": 11000,
+      "durationMs": 16000,
       "session": "supplier",
-      "fromMarker": "play",
+      "fromMarker": "verdict",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 5000, "text": "The same call check works for a small business." },
-        { "atMs": 5000, "durationMs": 6000, "text": "Changed bank details? Call the supplier on the number already on file." }
-      ],
-      "zoom": { "atMs": 6500, "durationMs": 3500, "scale": 1.12 }
-    },
-    {
-      "id": "talk",
-      "kind": "clip",
-      "durationMs": 12000,
-      "session": "talk",
-      "fromMarker": "ready",
-      "source": "challenge",
-      "captions": [
-        { "atMs": 0, "durationMs": 6000, "text": "Try to talk past it. Each caller line stays on the timeline." },
-        { "atMs": 6000, "durationMs": 6000, "text": "A later line can change the story. A genuine round should stay calm." }
+        { "atMs": 0, "durationMs": 8000, "text": "A supplier invoice can agree with the caller and still be a warning." },
+        { "atMs": 8000, "durationMs": 8000, "text": "Don’t tell the accounts team yet. Call the number already on file." }
       ]
     },
     {
-      "id": "photo",
+      "id": "poison",
       "kind": "clip",
-      "durationMs": 9000,
-      "session": "photo",
-      "fromMarker": "photo",
+      "durationMs": 14000,
+      "session": "poison",
+      "fromMarker": "result",
       "source": "challenge",
       "captions": [
-        { "atMs": 0, "durationMs": 4500, "text": "A photo is evidence for the call check. Gemini reads it when live mode is on." },
-        { "atMs": 4500, "durationMs": 4500, "text": "Add the caller's reply, and the evidence updates." }
+        { "atMs": 0, "durationMs": 14000, "text": "A poisoned letter tries to instruct the app. That instruction is ignored." }
       ]
     },
     {
       "id": "eval",
       "kind": "clip",
-      "durationMs": 8500,
+      "durationMs": 12000,
       "session": "eval",
       "fromMarker": "eval",
       "source": "eval",
       "captions": [
-        { "atMs": 0, "durationMs": 8500, "text": "{{evalCaption}}" }
+        { "atMs": 0, "durationMs": 12000, "text": "On the test set, Gemini flagged all 8 scam cases. Regex missed 1." }
       ]
     },
     {
       "id": "end",
       "kind": "card",
-      "durationMs": 7000,
+      "durationMs": 8000,
       "source": "card",
       "title": "Hold the Line",
-      "subtitle": "{{endSubtitle}}",
+      "subtitle": "Hang up, then call 159 yourself.",
       "captions": [
-        { "atMs": 0, "durationMs": 7000, "text": "Pause before you pay. Hang up, then call 159 yourself." }
+        { "atMs": 0, "durationMs": 8000, "text": "If you are worried, hang up and call 159 yourself." }
       ]
     }
   ]

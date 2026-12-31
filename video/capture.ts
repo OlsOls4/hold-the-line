@@ -85,9 +85,6 @@ async function runAction(
   if (action.op === "goto")
   {
     await page.goto(new URL(action.path || "/", baseUrl).toString(), { waitUntil: "networkidle" });
-    await page.addStyleTag({
-      content: ".top, main { width: min(1760px, calc(100% - 3rem)); } .camera-stage { min-height: 460px; }",
-    });
     return;
   }
   if (action.op === "click")
@@ -124,11 +121,6 @@ async function runAction(
   if (action.op === "waitFor")
   {
     await waitForAction(page, action);
-    return;
-  }
-  if (action.op === "ensureLastLook")
-  {
-    await ensureLastLook(page);
     return;
   }
   throw new Error(`Unknown shot action: ${action.op}`);
@@ -183,24 +175,6 @@ async function waitForAction(page: Page, action: ShotAction): Promise<void>
     }
     throw error;
   }
-}
-
-/**
- * @brief Show the last-look card when a recorded replay does not open it.
- * @param page Playwright page
- */
-async function ensureLastLook(page: Page): Promise<void>
-{
-  const look = page.locator("#last-look");
-  if (await look.isVisible())
-  {
-    return;
-  }
-  await page.locator("#open-judges").click();
-  await page.locator("#open-challenge").click();
-  await page.locator("#preset-conflict").click();
-  await page.locator("#run-challenge").click();
-  await look.waitFor({ state: "visible", timeout: 15000 });
 }
 
 /**

@@ -14,7 +14,7 @@ Then, in another shell:
 npm run video
 ```
 
-The draft lands at `video/out/demo-draft.mp4`, with a sidecar `video/out/demo-draft.srt`.
+The cut lands at `public/demo/hold-the-line-demo.mp4`, with a sidecar `video/out/demo-draft.srt`.
 
 ## Placeholder and recorded runs
 
