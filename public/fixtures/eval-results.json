@@ -2,14 +2,15 @@
   "status": "not_yet_run",
   "ranAt": null,
   "models": [],
-  "disclosure": "Evaluation has not been run. Numbers appear here only after npm run eval measures them against the labelled synthetic scenarios.",
-  "scenarioCount": 21,
-  "scamCount": 11,
-  "genuineCount": 10,
+  "disclosure": "Gemini evaluation has not been run. Numbers appear here only after npm run eval measures the held-out synthetic set. Failed calls are never counted as measured Gemini results.",
+  "scenarioCount": 12,
+  "scamCount": 8,
+  "genuineCount": 4,
   "truePositives": null,
   "falseNegatives": null,
   "falseAlarms": null,
   "trueNegatives": null,
   "meanTimeToWarningMs": null,
-  "results": []
+  "results": [],
+  "geminiErrors": 0
 }

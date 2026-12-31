@@ -1,8 +1,7 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createServer as createViteServer } from "vite";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   DECISION_MODEL,
   DOCUMENT_MODEL,
@@ -14,16 +13,17 @@ import {
   TRANSCRIBE_LIVE_MODEL,
 } from "../src/shared/constants";
 import { scanInjection } from "../src/shared/injection";
-import { buildLedger } from "../src/shared/ledger";
 import type { ApiStatus } from "../src/shared/types";
-import { liveModeEnabled, remainingBudget, takeBudgetSlot } from "./gate";
+import { runAnalysis } from "./analyse";
+import { dailyBudget, liveModeEnabled, remainingBudget, takeBudgetSlots } from "./gate";
 import {
   createLiveSession,
   createTranscribeToken,
   extractDocument,
   isQuotaError,
   readApiKey,
-  scoreSignals,
+  scoreSignalsDetailed,
+  setGeminiAttemptHook,
 } from "./gemini";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -40,15 +40,22 @@ const SESSION_BUCKETS = new Map<string, RateBucket>();
 
 /**
  * @brief Start the Hold the Line server.
+ * @param port Port to bind
  */
-async function main(): Promise<void>
+export async function startHoldServer(port = PORT): Promise<Server>
 {
+  setGeminiAttemptHook(async () =>
+  {
+    const allowed = await takeBudgetSlots(1);
+    if (!allowed)
+    {
+      throw new Error("quota");
+    }
+  });
+
   const vite = IS_PROD
     ? null
-    : await createViteServer({
-        server: { middlewareMode: true },
-        appType: "spa",
-      });
+    : await createViteServer();
 
   const server = createServer(async (req, res) =>
   {
@@ -75,14 +82,19 @@ async function main(): Promise<void>
     catch (error)
     {
       const message = error instanceof Error ? error.message : "Server error";
-      sendJson(res, 500, { error: message });
+      sendJson(res, 500, { error: "server_error", message });
     }
   });
 
-  server.listen(PORT, "0.0.0.0", () =>
+  await new Promise<void>((resolve) =>
   {
-    console.log(`Hold the Line listening on http://127.0.0.1:${PORT}`);
+    server.listen(port, "0.0.0.0", () =>
+    {
+      console.log(`Hold the Line listening on http://127.0.0.1:${port}`);
+      resolve();
+    });
   });
+  return server;
 }
 
 /**
@@ -91,15 +103,15 @@ async function main(): Promise<void>
  * @param res Outgoing response
  * @param url Parsed URL
  */
-async function handleApi(
+export async function handleApi(
   req: IncomingMessage,
   res: ServerResponse,
   url: URL,
 ): Promise<void>
 {
-  if (req.method === "GET" && url.pathname === "/api/status")
+  if (req.method === "GET" && (url.pathname === "/api/status" || url.pathname === "/api/health"))
   {
-    sendJson(res, 200, buildStatus());
+    sendJson(res, 200, await buildStatus());
     return;
   }
 
@@ -127,70 +139,77 @@ async function handleApi(
     return;
   }
 
-  if (req.method === "POST" && url.pathname === "/api/challenge")
+  if (req.method === "POST" && (url.pathname === "/api/challenge" || url.pathname === "/api/analyse"))
   {
-    await handleChallenge(req, res);
+    await handleAnalyse(req, res);
     return;
   }
 
-  sendJson(res, 404, { error: "Not found" });
+  sendJson(res, 404, { error: "not_found", message: "Not found." });
 }
 
 /**
  * @brief Report whether live Gemini calls can run.
  */
-function buildStatus(): ApiStatus
+async function buildStatus(): Promise<ApiStatus>
 {
   const key = readApiKey();
   const enabled = liveModeEnabled();
+  const remaining = await remainingBudget();
   if (!enabled)
   {
-    return {
-      liveAvailable: false,
-      liveModeEnabled: false,
-      reason: "live_disabled",
-      message:
-        "Public Gemini calls are off. Replay and typed challenge checks still work. Live mode stays gated until Paid Services billing is enabled.",
-      preferredLiveModel: LIVE_MODEL_DUPLEX,
-      transcribeModel: TRANSCRIBE_LIVE_MODEL,
-      documentModel: DOCUMENT_MODEL,
-      decisionModel: DECISION_MODEL,
-      remainingBudget: remainingBudget(),
-    };
+    return statusBody(false, false, "live_disabled", remaining,
+      "Public Gemini calls are off. Replay and typed challenge checks still work. Live mode stays gated until Paid Services billing is enabled.");
   }
   if (!key)
   {
-    return {
-      liveAvailable: false,
-      liveModeEnabled: true,
-      reason: "missing_key",
-      message:
-        "Live mode is enabled, but no GEMINI_API_KEY is set. Replay still works.",
-      preferredLiveModel: LIVE_MODEL_DUPLEX,
-      transcribeModel: TRANSCRIBE_LIVE_MODEL,
-      documentModel: DOCUMENT_MODEL,
-      decisionModel: DECISION_MODEL,
-      remainingBudget: remainingBudget(),
-    };
+    return statusBody(false, true, "missing_key", remaining,
+      "Live mode is enabled, but no GEMINI_API_KEY is set. Replay still works.");
   }
+  if (remaining <= 0 || dailyBudget() <= 0)
+  {
+    return statusBody(false, true, "quota", remaining,
+      "Today's Gemini call budget is used up. Replay and the labelled local fallback still work.");
+  }
+  return statusBody(true, true, "ready", remaining,
+    "Live transcription and document checks can start while the daily call budget lasts.");
+}
+
+/**
+ * @brief Build a status payload.
+ * @param liveAvailable Whether a live call can start
+ * @param enabled Whether the live flag is on
+ * @param reason Status reason
+ * @param remaining Remaining budget
+ * @param message Human-readable status
+ */
+function statusBody(
+  liveAvailable: boolean,
+  enabled: boolean,
+  reason: ApiStatus["reason"],
+  remaining: number,
+  message: string,
+): ApiStatus
+{
   return {
-    liveAvailable: true,
-    liveModeEnabled: true,
-    reason: "ready",
-    message: "Live transcription can start while the daily call budget lasts.",
+    liveAvailable,
+    liveModeEnabled: enabled,
+    reason,
+    message,
     preferredLiveModel: LIVE_MODEL_DUPLEX,
     transcribeModel: TRANSCRIBE_LIVE_MODEL,
     documentModel: DOCUMENT_MODEL,
     decisionModel: DECISION_MODEL,
-    remainingBudget: remainingBudget(),
+    remainingBudget: remaining,
   };
 }
 
 /**
- * @brief Refuse a Gemini call unless live mode, a key, and budget all allow it.
+ * @brief Refuse a Gemini call unless live mode, a key, rate limit and budget allow it.
+ * @param req Incoming request
  * @param res Outgoing response
  */
-function refuseGeminiCall(res: ServerResponse): boolean
+async function refuseGeminiCall(req: IncomingMessage, res: ServerResponse): Promise<boolean>
 {
   if (!liveModeEnabled())
   {
@@ -209,7 +228,16 @@ function refuseGeminiCall(res: ServerResponse): boolean
     });
     return true;
   }
-  if (!takeBudgetSlot())
+  const ip = clientIp(req);
+  if (!takeRateSlot(ip))
+  {
+    sendJson(res, 429, {
+      error: "quota",
+      message: "Too many live requests from this network. Use Replay, or try again later.",
+    });
+    return true;
+  }
+  if ((await remainingBudget()) <= 0)
   {
     sendJson(res, 429, {
       error: "quota",
@@ -227,27 +255,8 @@ function refuseGeminiCall(res: ServerResponse): boolean
  */
 async function handleLiveSession(req: IncomingMessage, res: ServerResponse): Promise<void>
 {
-  if (refuseGeminiCall(res))
+  if (await refuseGeminiCall(req, res))
   {
-    return;
-  }
-  const key = readApiKey();
-  if (!key)
-  {
-    sendJson(res, 503, {
-      error: "missing_key",
-      message: "Live mode needs GEMINI_API_KEY on the server. Use Replay demo instead.",
-    });
-    return;
-  }
-
-  const ip = clientIp(req);
-  if (!takeRateSlot(ip))
-  {
-    sendJson(res, 429, {
-      error: "quota",
-      message: "Too many live sessions from this network. Use Replay demo, or try again later.",
-    });
     return;
   }
 
@@ -255,24 +264,23 @@ async function handleLiveSession(req: IncomingMessage, res: ServerResponse): Pro
   {
     const body = await readJson(req);
     const seedContext = typeof body.seedContext === "string" ? body.seedContext : "";
+    if (seedContext.length > MAX_DOCUMENT_CHARS)
+    {
+      sendJson(res, 400, { error: "invalid", message: "Seed context is too long." });
+      return;
+    }
+    const key = readApiKey();
+    if (!key)
+    {
+      sendJson(res, 503, { error: "missing_key", message: "Live mode needs GEMINI_API_KEY." });
+      return;
+    }
     const session = await createLiveSession(key, seedContext);
     sendJson(res, 200, session);
   }
   catch (error)
   {
-    if (isQuotaError(error))
-    {
-      sendJson(res, 429, {
-        error: "quota",
-        message:
-          "The free Gemini Live quota is used up for now. Replay demo still works. Daily quotas reset at midnight Pacific time.",
-      });
-      return;
-    }
-    sendJson(res, 502, {
-      error: "live_failed",
-      message: "Could not start a Live session. Replay demo still works.",
-    });
+    sendGeminiFailure(res, error, "live_failed", "Could not start a Live session. Replay demo still works.");
   }
 }
 
@@ -290,18 +298,17 @@ async function handleDocument(req: IncomingMessage, res: ServerResponse): Promis
 
   if (documentText.length > MAX_DOCUMENT_CHARS)
   {
-    sendJson(res, 400, { error: "Document text is too long." });
+    sendJson(res, 400, { error: "invalid", message: "Document text is too long." });
     return;
   }
   if (imageBase64 && imageBase64.length > MAX_IMAGE_BYTES)
   {
-    sendJson(res, 400, { error: "Image is too large." });
+    sendJson(res, 400, { error: "invalid", message: "Image is too large." });
     return;
   }
 
   const injectionHits = scanInjection(documentText);
-  const key = readApiKey();
-  if (!liveModeEnabled() || !key)
+  if (!liveModeEnabled() || !readApiKey())
   {
     sendJson(res, 200, {
       extraction: {
@@ -318,19 +325,19 @@ async function handleDocument(req: IncomingMessage, res: ServerResponse): Promis
     });
     return;
   }
-  if (!takeBudgetSlot())
+  if (await refuseGeminiCall(req, res))
   {
-    sendJson(res, 429, {
-      error: "quota",
-      message: "Today's Gemini call budget is used up. The local injection scan still ran.",
-      injectionHits,
-      liveGemini: false,
-    });
     return;
   }
 
   try
   {
+    const key = readApiKey();
+    if (!key)
+    {
+      sendJson(res, 503, { error: "missing_key", message: "Document reading needs GEMINI_API_KEY." });
+      return;
+    }
     const extraction = await extractDocument(key, documentText, imageBase64, imageMime);
     const combined = `${documentText}\n${extraction.rawText}`;
     sendJson(res, 200, {
@@ -341,20 +348,7 @@ async function handleDocument(req: IncomingMessage, res: ServerResponse): Promis
   }
   catch (error)
   {
-    if (isQuotaError(error))
-    {
-      sendJson(res, 429, {
-        error: "quota",
-        message: "Document reading quota is used up. The local injection scan still ran.",
-        injectionHits,
-      });
-      return;
-    }
-    sendJson(res, 502, {
-      error: "document_failed",
-      message: "Could not read the document with Gemini.",
-      injectionHits,
-    });
+    sendGeminiFailure(res, error, "document_failed", "Could not read the document with Gemini.");
   }
 }
 
@@ -369,11 +363,16 @@ async function handleDecisions(req: IncomingMessage, res: ServerResponse): Promi
   const text = typeof body.text === "string" ? body.text : "";
   if (!text.trim())
   {
-    sendJson(res, 400, { error: "Missing text." });
+    sendJson(res, 400, { error: "invalid", message: "Missing text." });
+    return;
+  }
+  if (text.length > MAX_DOCUMENT_CHARS)
+  {
+    sendJson(res, 400, { error: "invalid", message: "Decision text is too long." });
     return;
   }
 
-  if (refuseGeminiCall(res))
+  if (await refuseGeminiCall(req, res))
   {
     return;
   }
@@ -382,27 +381,19 @@ async function handleDecisions(req: IncomingMessage, res: ServerResponse): Promi
   {
     sendJson(res, 503, {
       error: "missing_key",
-      message: "Decision checks need GEMINI_API_KEY. Replay demo uses cached or placeholder meters.",
+      message: "Decision checks need GEMINI_API_KEY.",
     });
     return;
   }
 
   try
   {
-    const scores = await scoreSignals(key, text.slice(0, MAX_DOCUMENT_CHARS));
-    sendJson(res, 200, { scores, model: DECISION_MODEL });
+    const decided = await scoreSignalsDetailed(key, text);
+    sendJson(res, 200, { scores: decided.scores, model: decided.model });
   }
   catch (error)
   {
-    if (isQuotaError(error))
-    {
-      sendJson(res, 429, {
-        error: "quota",
-        message: "Decision quota is used up. Local signal checks still run.",
-      });
-      return;
-    }
-    sendJson(res, 502, { error: "decision_failed", message: "Decision checks failed." });
+    sendGeminiFailure(res, error, "decision_failed", "Decision checks failed.");
   }
 }
 
@@ -413,7 +404,7 @@ async function handleDecisions(req: IncomingMessage, res: ServerResponse): Promi
  */
 async function handleTranscribeToken(req: IncomingMessage, res: ServerResponse): Promise<void>
 {
-  if (refuseGeminiCall(res))
+  if (await refuseGeminiCall(req, res))
   {
     return;
   }
@@ -423,15 +414,6 @@ async function handleTranscribeToken(req: IncomingMessage, res: ServerResponse):
     sendJson(res, 503, { error: "missing_key", message: "Transcription needs GEMINI_API_KEY." });
     return;
   }
-  const ip = clientIp(req);
-  if (!takeRateSlot(ip))
-  {
-    sendJson(res, 429, {
-      error: "quota",
-      message: "Too many live sessions from this network. Use Replay instead.",
-    });
-    return;
-  }
   try
   {
     const token = await createTranscribeToken(key);
@@ -439,27 +421,16 @@ async function handleTranscribeToken(req: IncomingMessage, res: ServerResponse):
   }
   catch (error)
   {
-    if (isQuotaError(error))
-    {
-      sendJson(res, 429, {
-        error: "quota",
-        message: "Transcription quota is used up. Replay still works.",
-      });
-      return;
-    }
-    sendJson(res, 502, {
-      error: "transcribe_failed",
-      message: "Could not start live transcription. Replay still works.",
-    });
+    sendGeminiFailure(res, error, "transcribe_failed", "Could not start live transcription. Replay still works.");
   }
 }
 
 /**
- * @brief Run a typed challenge. Local ledger always runs. Gemini runs only when gated on.
+ * @brief Run the shared analysis pipeline for challenge, live capture and eval.
  * @param req Incoming request
  * @param res Outgoing response
  */
-async function handleChallenge(req: IncomingMessage, res: ServerResponse): Promise<void>
+async function handleAnalyse(req: IncomingMessage, res: ServerResponse): Promise<void>
 {
   const body = await readJson(req);
   const callerText = typeof body.callerText === "string" ? body.callerText : "";
@@ -467,66 +438,50 @@ async function handleChallenge(req: IncomingMessage, res: ServerResponse): Promi
   const policyId = typeof body.policyId === "string" ? body.policyId : "bank";
   const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : undefined;
   const imageMime = typeof body.imageMime === "string" ? body.imageMime : undefined;
+  if (!callerText.trim() && !documentText.trim() && !imageBase64)
+  {
+    sendJson(res, 400, { error: "invalid", message: "Add caller lines, document text, or a photo." });
+    return;
+  }
   if (callerText.length > MAX_DOCUMENT_CHARS || documentText.length > MAX_DOCUMENT_CHARS)
   {
-    sendJson(res, 400, { error: "Challenge text is too long." });
+    sendJson(res, 400, { error: "invalid", message: "Challenge text is too long." });
     return;
   }
   if (imageBase64 && imageBase64.length > MAX_IMAGE_BYTES)
   {
-    sendJson(res, 400, { error: "Image is too large." });
+    sendJson(res, 400, { error: "invalid", message: "Image is too large." });
     return;
   }
 
-  const ledger = buildLedger(callerText, documentText, policyId);
-  const key = readApiKey();
-  if (!liveModeEnabled() || !key)
+  if (liveModeEnabled() && readApiKey())
   {
-    sendJson(res, 200, {
-      ledger,
-      liveGemini: false,
-      source: "local",
-      message:
-        "Local evidence check. Visitor text was not sent to Gemini. Replay remains the labelled demo.",
-    });
-    return;
+    const ip = clientIp(req);
+    if (!takeRateSlot(ip))
+    {
+      const { localFallbackAnalysis } = await import("../src/shared/analysis");
+      sendJson(res, 200, {
+        analysis: localFallbackAnalysis(
+          callerText,
+          documentText,
+          policyId,
+          "Too many requests from this network.",
+        ),
+        liveGemini: false,
+        message: "Too many requests from this network. Showing the labelled local fallback.",
+      });
+      return;
+    }
   }
 
-  if (!takeBudgetSlot())
-  {
-    sendJson(res, 200, {
-      ledger,
-      liveGemini: false,
-      source: "local",
-      message: "Daily Gemini budget is used up. Showing the local evidence check.",
-    });
-    return;
-  }
-
-  try
-  {
-    const extraction = await extractDocument(key, documentText, imageBase64, imageMime);
-    const combinedDocument = extraction.rawText || documentText;
-    const geminiLedger = buildLedger(callerText, combinedDocument, policyId);
-    sendJson(res, 200, {
-      ledger: geminiLedger,
-      extraction,
-      liveGemini: true,
-      source: "gemini",
-      message: "Gemini read the document. The ledger still uses exact quotes.",
-    });
-  }
-  catch (error)
-  {
-    sendJson(res, 200, {
-      ledger,
-      liveGemini: false,
-      source: "local",
-      message: isQuotaError(error)
-        ? "Gemini quota is used up. Showing the local evidence check."
-        : "Gemini could not read the document. Showing the local evidence check.",
-    });
-  }
+  const result = await runAnalysis({
+    callerText,
+    documentText,
+    policyId,
+    imageBase64,
+    imageMime,
+  });
+  sendJson(res, 200, result);
 }
 
 /**
@@ -547,6 +502,12 @@ async function serveStatic(pathname: string, res: ServerResponse): Promise<void>
   }
   catch
   {
+    if (pathname.startsWith("/fixtures/") || pathname.startsWith("/samples/"))
+    {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Not found");
+      return;
+    }
     const index = await readFile(join(ROOT, "dist", "index.html"));
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     res.end(index);
@@ -565,7 +526,7 @@ async function readJson(req: IncomingMessage): Promise<Record<string, unknown>>
   {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += buffer.length;
-    if (size > 2_000_000)
+    if (size > 2_500_000)
     {
       throw new Error("Request body too large.");
     }
@@ -599,15 +560,38 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void
 }
 
 /**
+ * @brief Send a Gemini failure without leaking internals.
+ * @param res Outgoing response
+ * @param error Thrown value
+ * @param code Error code
+ * @param message Public message
+ */
+function sendGeminiFailure(res: ServerResponse, error: unknown, code: string, message: string): void
+{
+  if (isQuotaError(error) || (error instanceof Error && error.message === "quota"))
+  {
+    sendJson(res, 429, {
+      error: "quota",
+      message: "The Gemini call budget or quota is used up. Replay still works.",
+    });
+    return;
+  }
+  sendJson(res, 502, { error: code, message });
+}
+
+/**
  * @brief Best-effort client address for rate limiting.
  * @param req Incoming request
  */
 function clientIp(req: IncomingMessage): string
 {
-  const forwarded = req.headers["x-forwarded-for"];
-  if (typeof forwarded === "string" && forwarded.trim())
+  if (process.env.TRUST_PROXY === "1")
   {
-    return forwarded.split(",")[0]?.trim() || "unknown";
+    const forwarded = req.headers["x-forwarded-for"];
+    if (typeof forwarded === "string" && forwarded.trim())
+    {
+      return forwarded.split(",")[0]?.trim() || "unknown";
+    }
   }
   return req.socket.remoteAddress || "unknown";
 }
@@ -619,6 +603,13 @@ function clientIp(req: IncomingMessage): string
 function takeRateSlot(ip: string): boolean
 {
   const now = Date.now();
+  for (const [key, bucket] of SESSION_BUCKETS)
+  {
+    if (bucket.resetAt <= now)
+    {
+      SESSION_BUCKETS.delete(key);
+    }
+  }
   const current = SESSION_BUCKETS.get(ip);
   if (!current || current.resetAt <= now)
   {
@@ -656,6 +647,8 @@ function contentType(filePath: string): string
       return "image/jpeg";
     case ".png":
       return "image/png";
+    case ".webp":
+      return "image/webp";
     case ".woff2":
       return "font/woff2";
     default:
@@ -663,4 +656,20 @@ function contentType(filePath: string): string
   }
 }
 
-void main();
+/**
+ * @brief Load Vite only for local development.
+ */
+async function createViteServer(): Promise<{ middlewares: (req: IncomingMessage, res: ServerResponse, next: () => void) => void }>
+{
+  const { createServer: createVite } = await import("vite");
+  return createVite({
+    server: { middlewareMode: true },
+    appType: "spa",
+  });
+}
+
+const entry = process.argv[1] ? pathToFileURL(process.argv[1]).href : "";
+if (import.meta.url === entry)
+{
+  void startHoldServer();
+}

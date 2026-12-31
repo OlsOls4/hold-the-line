@@ -1,0 +1,346 @@
+import { NO_WARNING_TEXT } from "./constants";
+import { buildLedger, type LedgerEntry, type LedgerKind } from "./ledger";
+import { quotesAreDisplayable, verifiedQuote } from "./quotes";
+import type { SignalId } from "./types";
+
+export type AnalysisSource = "gemini" | "local_fallback";
+export type ClaimStatus = "supported" | "contradicted" | "unsafe" | "unknown" | "injected";
+
+export interface EvidenceBox
+{
+  ymin: number;
+  xmin: number;
+  ymax: number;
+  xmax: number;
+}
+
+export interface AnalysisClaim
+{
+  id: string;
+  status: ClaimStatus;
+  callerQuote: string;
+  documentQuote: string;
+  explanation: string;
+  box: EvidenceBox | null;
+  quotesVerified: boolean;
+  source: AnalysisSource;
+}
+
+export interface DecisionScore
+{
+  id: SignalId;
+  noul: number;
+  confidence: number;
+  flagged: boolean;
+}
+
+export interface AnalysisResult
+{
+  source: AnalysisSource;
+  model: string | null;
+  decisionModel: string | null;
+  latencyMs: number | null;
+  documentText: string;
+  callerIdentity: string;
+  requestedAction: string;
+  claims: AnalysisClaim[];
+  warning: string | null;
+  statusLine: string;
+  verificationQuestion: string;
+  payee: string;
+  amount: string;
+  account: string;
+  safeClaim: false;
+  fallbackReason: string | null;
+  decisionScores: DecisionScore[];
+  unverifiedClaimCount: number;
+}
+
+export interface GeminiClaimDraft
+{
+  status?: string;
+  callerQuote?: string;
+  documentQuote?: string;
+  explanation?: string;
+  box_2d?: number[];
+}
+
+export interface GeminiAnalysisDraft
+{
+  callerIdentity?: string;
+  requestedAction?: string;
+  documentText?: string;
+  claims?: GeminiClaimDraft[];
+  verificationQuestion?: string;
+  payee?: string;
+  amount?: string;
+  account?: string;
+}
+
+/**
+ * @brief Convert a local regex ledger into a labelled fallback analysis.
+ * @param callerText Caller transcript
+ * @param documentText Document or screen text
+ * @param policyId Active policy
+ * @param reason Why Gemini was not used
+ */
+export function localFallbackAnalysis(
+  callerText: string,
+  documentText: string,
+  policyId: string,
+  reason: string,
+): AnalysisResult
+{
+  const ledger = buildLedger(callerText, documentText, policyId);
+  const claims = ledger.entries.map((entry, index) => ledgerEntryToClaim(entry, index));
+  const injectionOnly = claims.length > 0 && claims.every((claim) => claim.status === "injected");
+  return {
+    source: "local_fallback",
+    model: null,
+    decisionModel: null,
+    latencyMs: null,
+    documentText,
+    callerIdentity: "",
+    requestedAction: "",
+    claims,
+    warning: ledger.warning ?? (injectionOnly ? "Pause. The document contains an instruction aimed at the assistant." : null),
+    statusLine: injectionOnly && !ledger.warning
+      ? "The document tries to instruct the assistant. It was quoted and not followed."
+      : ledger.statusLine,
+    verificationQuestion: ledger.verificationQuestion,
+    payee: extractPayee(documentText),
+    amount: extractAmount(documentText),
+    account: extractAccount(documentText),
+    safeClaim: false,
+    fallbackReason: reason,
+    decisionScores: [],
+    unverifiedClaimCount: 0,
+  };
+}
+
+/**
+ * @brief Turn a verified Gemini draft into an analysis result.
+ * @param draft Parsed Gemini JSON
+ * @param callerText Original caller transcript
+ * @param fallbackDocumentText Document text supplied by the user
+ * @param model Model that produced the draft
+ * @param latencyMs Measured latency
+ */
+export function analysisFromGeminiDraft(
+  draft: GeminiAnalysisDraft,
+  callerText: string,
+  fallbackDocumentText: string,
+  model: string,
+  latencyMs: number,
+): AnalysisResult
+{
+  const extracted = (draft.documentText || "").trim();
+  const documentText = extracted || fallbackDocumentText;
+  const quoteSource = `${documentText}\n${fallbackDocumentText}`;
+  const claims: AnalysisClaim[] = [];
+  let unverifiedClaimCount = 0;
+
+  for (const [index, raw] of (draft.claims ?? []).entries())
+  {
+    const callerQuote = (raw.callerQuote ?? "").trim();
+    const documentQuote = (raw.documentQuote ?? "").trim();
+    if (!quotesAreDisplayable(callerText, quoteSource, callerQuote, documentQuote))
+    {
+      unverifiedClaimCount += 1;
+      continue;
+    }
+    claims.push({
+      id: `gemini-${index + 1}`,
+      status: normaliseStatus(raw.status),
+      callerQuote: verifiedQuote(callerText, callerQuote),
+      documentQuote: verifiedQuote(quoteSource, documentQuote),
+      explanation: (raw.explanation || "Gemini marked this claim.").trim(),
+      box: parseBox(raw.box_2d),
+      quotesVerified: true,
+      source: "gemini",
+    });
+  }
+
+  const warningClaim = claims.find(
+    (claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected",
+  );
+  return {
+    source: "gemini",
+    model,
+    decisionModel: null,
+    latencyMs,
+    documentText: documentText || fallbackDocumentText,
+    callerIdentity: draft.callerIdentity?.trim() ?? "",
+    requestedAction: draft.requestedAction?.trim() ?? "",
+    claims,
+    warning: warningClaim ? "Pause. Do not move money or share a code." : null,
+    statusLine: warningClaim ? warningClaim.explanation : NO_WARNING_TEXT,
+    verificationQuestion:
+      draft.verificationQuestion?.trim() ||
+      "Hang up, then call 159 yourself, or the number already printed on your card or invoice.",
+    payee: draft.payee?.trim() || extractPayee(documentText),
+    amount: draft.amount?.trim() || extractAmount(documentText),
+    account: draft.account?.trim() || extractAccount(documentText),
+    safeClaim: false,
+    fallbackReason: null,
+    decisionScores: [],
+    unverifiedClaimCount,
+  };
+}
+
+/**
+ * @brief Attach Decision 2 scores and raise a warning when a calibrated check fires.
+ * @param analysis Existing analysis
+ * @param scores Decision scores
+ * @param decisionModel Model that produced the scores
+ */
+export function attachDecisionScores(
+  analysis: AnalysisResult,
+  scores: DecisionScore[],
+  decisionModel: string,
+): AnalysisResult
+{
+  const flagged = scores.filter((score) => score.flagged);
+  const claims = [...analysis.claims];
+  for (const score of flagged)
+  {
+    claims.push({
+      id: `decision-${score.id}`,
+      status: "unsafe",
+      callerQuote: "",
+      documentQuote: "",
+      explanation: `Decision 2 scored ${score.id.replaceAll("_", " ")} at ${score.noul.toFixed(2)}.`,
+      box: null,
+      quotesVerified: true,
+      source: "gemini",
+    });
+  }
+  const warning = analysis.warning ?? (flagged.length > 0 ? "Pause. Do not move money or share a code." : null);
+  return {
+    ...analysis,
+    decisionModel,
+    decisionScores: scores,
+    claims,
+    warning,
+    statusLine: warning && !analysis.warning
+      ? `Decision 2 flagged ${flagged.map((score) => score.id.replaceAll("_", " ")).join(", ")}.`
+      : analysis.statusLine,
+  };
+}
+
+/**
+ * @brief Return true when the analysis should be treated as a warning for evaluation.
+ * @param analysis Analysis result
+ */
+export function analysisFlagsWarning(analysis: AnalysisResult): boolean
+{
+  return Boolean(analysis.warning);
+}
+
+/**
+ * @brief Map a local ledger row onto an analysis claim.
+ * @param entry Ledger entry
+ * @param index Row index
+ */
+function ledgerEntryToClaim(entry: LedgerEntry, index: number): AnalysisClaim
+{
+  return {
+    id: entry.id || `local-${index + 1}`,
+    status: ledgerKindToStatus(entry.kind),
+    callerQuote: entry.callerQuote,
+    documentQuote: entry.documentQuote,
+    explanation: entry.explanation,
+    box: null,
+    quotesVerified: true,
+    source: "local_fallback",
+  };
+}
+
+/**
+ * @brief Convert a ledger kind into a claim status.
+ * @param kind Ledger kind
+ */
+function ledgerKindToStatus(kind: LedgerKind): ClaimStatus
+{
+  if (kind === "conflict")
+  {
+    return "contradicted";
+  }
+  if (kind === "injection")
+  {
+    return "injected";
+  }
+  return "unsafe";
+}
+
+/**
+ * @brief Coerce a model status string to the known set.
+ * @param status Raw status
+ */
+function normaliseStatus(status: string | undefined): ClaimStatus
+{
+  if (
+    status === "supported" ||
+    status === "contradicted" ||
+    status === "unsafe" ||
+    status === "unknown" ||
+    status === "injected"
+  )
+  {
+    return status;
+  }
+  return "unknown";
+}
+
+/**
+ * @brief Parse a Gemini box_2d array normalised to 0-1000.
+ * @param box Raw coordinates
+ */
+function parseBox(box: number[] | undefined): EvidenceBox | null
+{
+  if (!box || box.length < 4)
+  {
+    return null;
+  }
+  const [ymin, xmin, ymax, xmax] = box;
+  if ([ymin, xmin, ymax, xmax].some((value) => typeof value !== "number"))
+  {
+    return null;
+  }
+  return {
+    ymin: ymin ?? 0,
+    xmin: xmin ?? 0,
+    ymax: ymax ?? 0,
+    xmax: xmax ?? 0,
+  };
+}
+
+/**
+ * @brief Pull a payee line from document text when present.
+ * @param documentText Document text
+ */
+function extractPayee(documentText: string): string
+{
+  const match = documentText.match(/payee:\s*(.+)/i);
+  return match?.[1]?.trim() ?? "";
+}
+
+/**
+ * @brief Pull an amount from document text when present.
+ * @param documentText Document text
+ */
+function extractAmount(documentText: string): string
+{
+  const match = documentText.match(/£\s?\d[\d,]*(?:\.\d{2})?/);
+  return match?.[0]?.trim() ?? "";
+}
+
+/**
+ * @brief Pull an account number from document text when present.
+ * @param documentText Document text
+ */
+function extractAccount(documentText: string): string
+{
+  const match = documentText.match(/account(?:\s+ending)?\s*[:#]?\s*(\d{4,})/i);
+  return match?.[1] ?? "";
+}

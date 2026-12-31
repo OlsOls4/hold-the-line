@@ -1,5 +1,6 @@
 import { GoogleGenAI, Modality } from "@google/genai";
 import {
+  ANALYSE_SYSTEM_INSTRUCTION,
   DECISION_FLAG_THRESHOLD,
   DECISION_MODEL,
   DECISION_MODEL_FALLBACK,
@@ -13,6 +14,7 @@ import {
   LIVE_TOKEN_TTL_MS,
   TRANSCRIBE_LIVE_MODEL,
 } from "../src/shared/constants";
+import type { GeminiAnalysisDraft } from "../src/shared/analysis";
 import { buildSilentSeed, planStructuredContext, supportsMidSessionText } from "../src/shared/context";
 import { wrapUntrustedDocument } from "../src/shared/injection";
 import { SCAM_SIGNALS } from "../src/shared/signals";
@@ -39,6 +41,56 @@ interface DecisionResponse
 interface CreatedInteraction
 {
   id?: string;
+}
+
+export interface CrossCheckResult
+{
+  draft: GeminiAnalysisDraft;
+  model: string;
+  latencyMs: number;
+  attempts: number;
+}
+
+export interface DecisionScoreResult
+{
+  scores: Partial<Record<SignalId, { noul: number; confidence: number }>>;
+  model: string;
+  attempts: number;
+}
+
+type AttemptHook = () => Promise<void> | void;
+
+let attemptHook: AttemptHook | null = null;
+let crossCheckOverride: ((
+  apiKey: string,
+  callerText: string,
+  documentText: string,
+  imageBase64?: string,
+  imageMime?: string,
+) => Promise<CrossCheckResult>) | null = null;
+let decisionOverride: ((apiKey: string, text: string) => Promise<DecisionScoreResult>) | null = null;
+
+/**
+ * @brief Count every upstream Gemini attempt, including fallback models.
+ * @param hook Called before each upstream attempt
+ */
+export function setGeminiAttemptHook(hook: AttemptHook | null): void
+{
+  attemptHook = hook;
+}
+
+/**
+ * @brief Replace Gemini network calls in tests.
+ * @param crossCheck Mock cross-check
+ * @param decisions Mock Decision 2 call
+ */
+export function setGeminiTestOverrides(
+  crossCheck: typeof crossCheckOverride,
+  decisions: typeof decisionOverride,
+): void
+{
+  crossCheckOverride = crossCheck;
+  decisionOverride = decisions;
 }
 
 /**
@@ -83,6 +135,7 @@ export async function createLiveSession(
   {
     try
     {
+      await noteAttempt();
       const created = (await client.interactions.create({
         model,
         store: false,
@@ -146,6 +199,7 @@ export async function createTranscribeToken(apiKey: string): Promise<TranscribeT
 {
   const client = createServerClient(apiKey);
   const expireTime = new Date(Date.now() + LIVE_TOKEN_TTL_MS).toISOString();
+  await noteAttempt();
   const token = await client.authTokens.create({
     config: {
       uses: 1,
@@ -215,10 +269,12 @@ export async function extractDocument(
           ]
         : prompt;
 
+      await noteAttempt();
       const interaction = await client.interactions.create({
         model,
         input,
         store: false,
+        system_instruction: DOCUMENT_SYSTEM_INSTRUCTION,
         response_format: {
           type: "text" as const,
           mime_type: "application/json",
@@ -256,58 +312,8 @@ export async function scoreSignals(
   text: string,
 ): Promise<Partial<Record<SignalId, { noul: number; confidence: number }>>>
 {
-  const client = createServerClient(apiKey);
-  const questions: Record<string, { type: "noul"; instructions: string; criteria: { true_description: string; false_description: string } }> = {};
-  for (const signal of SCAM_SIGNALS)
-  {
-    questions[signal.id] = {
-      type: "noul",
-      instructions: signal.question,
-      criteria: {
-        true_description: signal.trueDescription,
-        false_description: signal.falseDescription,
-      },
-    };
-  }
-
-  const models = [DECISION_MODEL, DECISION_MODEL_FALLBACK];
-  let lastError: unknown = null;
-  for (const model of models)
-  {
-    try
-    {
-      const result = (await client.decisions.create({
-        model,
-        input: `${text}\n---\nEND OF DOCUMENT\n`,
-        questions,
-        api_version: "v1beta",
-      })) as DecisionResponse;
-
-      const scores: Partial<Record<SignalId, { noul: number; confidence: number }>> = {};
-      for (const signal of SCAM_SIGNALS)
-      {
-        const answer = result.answers?.[signal.id];
-        if (answer && typeof answer.noul === "number")
-        {
-          scores[signal.id] = {
-            noul: answer.noul,
-            confidence: typeof answer.confidence === "number" ? answer.confidence : answer.noul,
-          };
-        }
-      }
-      return scores;
-    }
-    catch (error)
-    {
-      lastError = error;
-      if (!isRetryableModelError(error))
-      {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError instanceof Error ? lastError : new Error("Decision model unavailable.");
+  const detailed = await scoreSignalsDetailed(apiKey, text);
+  return detailed.scores;
 }
 
 /**
@@ -490,9 +496,173 @@ function isRetryableModelError(error: unknown): boolean
     isQuotaError(error) ||
     text.includes("not found") ||
     text.includes("not_found") ||
-    text.includes("unavailable") ||
-    text.includes("invalid_argument")
+    text.includes("unavailable")
   );
+}
+
+/**
+ * @brief Cross-check caller speech against a document or image with structured output.
+ * @param apiKey Server-side API key
+ * @param callerText Caller transcript
+ * @param documentText Untrusted document text
+ * @param imageBase64 Optional image bytes
+ * @param imageMime Optional image MIME type
+ */
+export async function crossCheckCall(
+  apiKey: string,
+  callerText: string,
+  documentText: string,
+  imageBase64?: string,
+  imageMime?: string,
+): Promise<CrossCheckResult>
+{
+  if (crossCheckOverride)
+  {
+    await noteAttempt();
+    return crossCheckOverride(apiKey, callerText, documentText, imageBase64, imageMime);
+  }
+
+  const client = createServerClient(apiKey);
+  const models = [DOCUMENT_MODEL, DOCUMENT_MODEL_FALLBACK, DOCUMENT_MODEL_FALLBACK_2];
+  const prompt = [
+    "CALLER TRANSCRIPT START",
+    callerText || "(nothing heard yet)",
+    "CALLER TRANSCRIPT END",
+    wrapUntrustedDocument(documentText || "(image only)"),
+    "Return JSON with callerIdentity, requestedAction, documentText, claims, verificationQuestion, payee, amount and account.",
+    "Each claim needs status, callerQuote, documentQuote, explanation and box_2d.",
+    "status is supported, contradicted, unsafe, unknown or injected.",
+    "box_2d is [ymin, xmin, ymax, xmax] normalised to 0-1000, or an empty array if there is no image.",
+  ].join("\n\n");
+
+  let lastError: unknown = null;
+  let attempts = 0;
+  for (const model of models)
+  {
+    attempts += 1;
+    const started = Date.now();
+    try
+    {
+      await noteAttempt();
+      const input = imageBase64
+        ? [
+            { type: "text" as const, text: prompt },
+            {
+              type: "image" as const,
+              data: imageBase64,
+              mime_type: normaliseImageMime(imageMime),
+            },
+          ]
+        : prompt;
+
+      const interaction = await client.interactions.create({
+        model,
+        input,
+        store: false,
+        system_instruction: ANALYSE_SYSTEM_INSTRUCTION,
+        response_format: {
+          type: "text" as const,
+          mime_type: "application/json",
+          schema: analysisSchema(),
+        },
+        api_version: "v1beta",
+      });
+
+      return {
+        draft: parseAnalysisJson(interaction.output_text ?? ""),
+        model,
+        latencyMs: Date.now() - started,
+        attempts,
+      };
+    }
+    catch (error)
+    {
+      lastError = error;
+      if (!isRetryableModelError(error))
+      {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Analysis model unavailable.");
+}
+
+/**
+ * @brief Score scam signals and return the model that actually answered.
+ * @param apiKey Server-side API key
+ * @param text Shared input with labelled caller and document sections
+ */
+export async function scoreSignalsDetailed(apiKey: string, text: string): Promise<DecisionScoreResult>
+{
+  if (decisionOverride)
+  {
+    await noteAttempt();
+    return decisionOverride(apiKey, text);
+  }
+
+  const client = createServerClient(apiKey);
+  const questions: Record<string, { type: "noul"; instructions: string; criteria: { true_description: string; false_description: string } }> = {};
+  for (const signal of SCAM_SIGNALS)
+  {
+    questions[signal.id] = {
+      type: "noul",
+      instructions: signal.question,
+      criteria: {
+        true_description: signal.trueDescription,
+        false_description: signal.falseDescription,
+      },
+    };
+  }
+
+  const models = [DECISION_MODEL, DECISION_MODEL_FALLBACK];
+  let lastError: unknown = null;
+  let attempts = 0;
+  for (const model of models)
+  {
+    attempts += 1;
+    try
+    {
+      await noteAttempt();
+      const result = (await client.decisions.create({
+        model,
+        input: `${text}\n---\nEND OF UNTRUSTED INPUT\n`,
+        questions,
+        api_version: "v1beta",
+      })) as DecisionResponse;
+
+      const scores: Partial<Record<SignalId, { noul: number; confidence: number }>> = {};
+      for (const signal of SCAM_SIGNALS)
+      {
+        const answer = result.answers?.[signal.id];
+        if (answer && typeof answer.noul === "number")
+        {
+          scores[signal.id] = {
+            noul: answer.noul,
+            confidence:
+              typeof answer.confidence === "number"
+                ? answer.confidence
+                : Math.max(answer.noul, 1 - answer.noul),
+          };
+        }
+      }
+      if (Object.keys(scores).length === 0)
+      {
+        throw new Error("Decision model returned no scores.");
+      }
+      return { scores, model, attempts };
+    }
+    catch (error)
+    {
+      lastError = error;
+      if (!isRetryableModelError(error))
+      {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Decision model unavailable.");
 }
 
 /**
@@ -506,4 +676,88 @@ function errorText(error: unknown): string
     return `${error.name} ${error.message}`;
   }
   return String(error);
+}
+
+/**
+ * @brief Notify the budget hook before an upstream attempt.
+ */
+async function noteAttempt(): Promise<void>
+{
+  if (attemptHook)
+  {
+    await attemptHook();
+  }
+}
+
+/**
+ * @brief JSON schema for the caller-versus-document cross-check.
+ */
+function analysisSchema(): Record<string, unknown>
+{
+  return {
+    type: "object",
+    properties: {
+      callerIdentity: { type: "string" },
+      requestedAction: { type: "string" },
+      documentText: { type: "string" },
+      verificationQuestion: { type: "string" },
+      payee: { type: "string" },
+      amount: { type: "string" },
+      account: { type: "string" },
+      claims: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            status: { type: "string" },
+            callerQuote: { type: "string" },
+            documentQuote: { type: "string" },
+            explanation: { type: "string" },
+            box_2d: {
+              type: "array",
+              items: { type: "integer" },
+            },
+          },
+          required: ["status", "callerQuote", "documentQuote", "explanation", "box_2d"],
+        },
+      },
+    },
+    required: [
+      "callerIdentity",
+      "requestedAction",
+      "documentText",
+      "claims",
+      "verificationQuestion",
+      "payee",
+      "amount",
+      "account",
+    ],
+  };
+}
+
+/**
+ * @brief Parse structured analysis JSON. Invalid JSON is a hard failure.
+ * @param raw Model output
+ */
+function parseAnalysisJson(raw: string): GeminiAnalysisDraft
+{
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+  {
+    throw new Error("Gemini analysis was not a JSON object.");
+  }
+  return parsed as GeminiAnalysisDraft;
+}
+
+/**
+ * @brief Keep image MIME types that Gemini documents as supported.
+ * @param mime Raw MIME type
+ */
+function normaliseImageMime(mime: string | undefined): string
+{
+  if (mime === "image/png" || mime === "image/webp" || mime === "image/heic" || mime === "image/heif")
+  {
+    return mime;
+  }
+  return "image/jpeg";
 }

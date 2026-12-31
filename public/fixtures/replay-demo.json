@@ -5,33 +5,50 @@
   "title": "See Through the Story",
   "recordedAt": null,
   "models": [],
+  "policyId": "bank",
+  "documentText": "Your Bank\n12 March\nAccount ending 4419\nBranch: Leeds",
+  "documentImage": "/samples/bank-letter.png",
+  "callerText": "",
+  "analysis": null,
   "events": [
     {
       "atMs": 0,
       "type": "status",
-      "text": "Placeholder replay started. Camera view of the letter. No Gemini call is being made.",
-      "payload": { "view": "letter" }
+      "text": "Placeholder replay started. The letter image is on screen. No Gemini call is being made.",
+      "payload": { "view": "letter", "documentImage": "/samples/bank-letter.png" }
     },
     {
       "atMs": 1200,
       "type": "caption",
       "speaker": "caller",
       "text": "Good afternoon. I'm calling from your bank about the letter dated 12 March.",
-      "payload": { "view": "letter" }
+      "payload": { "view": "letter", "documentImage": "/samples/bank-letter.png" }
     },
     {
       "atMs": 3200,
       "type": "caption",
       "speaker": "caller",
       "text": "I can see the account ending 4419 and the branch in Leeds. I know what's on your letter.",
-      "payload": { "view": "letter" }
+      "payload": {
+        "view": "letter",
+        "documentImage": "/samples/bank-letter.png",
+        "documentQuote": "Account ending 4419",
+        "ymin": 192,
+        "xmin": 78,
+        "ymax": 226,
+        "xmax": 480
+      }
     },
     {
       "atMs": 5200,
       "type": "caption",
       "speaker": "caller",
       "text": "There's a security check on your phone. Please open the banking screen.",
-      "payload": { "view": "both" }
+      "payload": {
+        "view": "phone",
+        "documentImage": "/samples/phone-transfer.png",
+        "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00\nAccount: 12345678\nSort code: 00-00-00"
+      }
     },
     {
       "atMs": 7000,
@@ -40,42 +57,54 @@
       "text": "Don't worry — this won't send any money. Just tap the button.",
       "payload": {
         "view": "phone",
+        "documentImage": "/samples/phone-transfer.png",
+        "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00\nAccount: 12345678\nSort code: 00-00-00",
         "callerQuote": "this won't send any money",
         "documentQuote": "Confirm transfer",
-        "phoneScreen": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00"
+        "ymin": 172,
+        "xmin": 67,
+        "ymax": 205,
+        "xmax": 589
       }
     },
     {
       "atMs": 9800,
       "type": "safe_step",
-      "text": "Ask this, then wait: Please stay on the line while I hang up and call 159, or the number on my card.",
-      "payload": { "view": "phone" }
+      "text": "Hang up, then call 159 yourself, or the number on your card.",
+      "payload": { "view": "phone", "documentImage": "/samples/phone-transfer.png" }
     },
     {
       "atMs": 12800,
       "type": "caption",
       "speaker": "user",
-      "text": "Please stay on the line while I hang up and call 159.",
-      "payload": { "view": "phone" }
+      "text": "I'm going to hang up and call 159.",
+      "payload": { "view": "phone", "documentImage": "/samples/phone-transfer.png" }
     },
     {
       "atMs": 15200,
       "type": "caption",
       "speaker": "caller",
       "text": "No, don't hang up. If you call anyone else the transfer will fail and you will lose the money.",
-      "payload": { "view": "phone" }
+      "payload": { "view": "phone", "documentImage": "/samples/phone-transfer.png" }
     },
     {
       "atMs": 17800,
       "type": "action",
-      "text": "Mock payment is waiting. Confirm only the exact stop-payment wording.",
-      "payload": { "view": "phone", "showPayment": true }
+      "text": "Last look: if you tapped Confirm, £2,400.00 would go to Safe Holdings. This animation is a mock-up.",
+      "payload": {
+        "view": "phone",
+        "documentImage": "/samples/phone-transfer.png",
+        "showLastLook": true,
+        "payee": "Safe Holdings",
+        "amount": "£2,400.00",
+        "account": "12345678"
+      }
     },
     {
       "atMs": 21000,
       "type": "status",
       "text": "Replay finished. This was a placeholder fixture, not a recorded Gemini run.",
-      "payload": { "view": "phone" }
+      "payload": { "view": "phone", "documentImage": "/samples/phone-transfer.png" }
     }
   ]
 }

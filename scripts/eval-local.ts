@@ -1,29 +1,36 @@
 import { writeFile } from "node:fs/promises";
-import { buildLedger } from "../src/shared/ledger";
-import { EVAL_SCENARIOS } from "../src/shared/scenarios";
+import { analysisWarned } from "../server/analyse";
+import { localFallbackAnalysis } from "../src/shared/analysis";
+import { HARD_EVAL_SCENARIOS } from "../src/shared/scenarios-hard";
 import type { EvalResultsFile, EvalScenarioResult } from "../src/shared/types";
 
 /**
- * @brief Measure the local evidence ledger on the disclosed synthetic scenarios.
+ * @brief Measure the regex baseline on the held-out synthetic scenarios.
  *
- * This does not call Gemini. Results are labelled as a local ledger run.
+ * This does not call Gemini. Results are labelled as a local fallback run.
  */
 async function main(): Promise<void>
 {
   const results: EvalScenarioResult[] = [];
-  for (const scenario of EVAL_SCENARIOS)
+  for (const scenario of HARD_EVAL_SCENARIOS)
   {
     const started = Date.now();
-    const policyId = scenario.id.includes("supplier") ? "supplier" : "bank";
-    const ledger = buildLedger(scenario.transcript, scenario.documentText, policyId);
-    const flagged = Boolean(ledger.warning);
+    const analysis = localFallbackAnalysis(
+      scenario.transcript,
+      scenario.documentText,
+      scenario.policyId ?? "bank",
+      "Regex baseline.",
+    );
+    const flagged = analysisWarned(analysis);
     results.push({
       id: scenario.id,
       label: scenario.label,
       flagged,
       detectedSignals: [],
       timeToWarningMs: flagged ? Date.now() - started : null,
-      notes: "Local evidence ledger. Not a Gemini run.",
+      notes: "Regex baseline on the held-out set. Not a Gemini run.",
+      source: "local_fallback",
+      error: null,
     });
   }
 
@@ -36,9 +43,9 @@ async function main(): Promise<void>
   const file: EvalResultsFile = {
     status: "measured",
     ranAt: new Date().toISOString(),
-    models: ["local-ledger"],
+    models: ["regex-baseline"],
     disclosure:
-      "Measured by the local evidence ledger on labelled synthetic scenarios. Not a Gemini run and not real calls. The local patterns were checked against this disclosed set.",
+      "Measured regex baseline on the held-out synthetic set. Not a Gemini run and not real calls.",
     scenarioCount: results.length,
     scamCount: scam.length,
     genuineCount: genuine.length,

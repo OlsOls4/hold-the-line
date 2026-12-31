@@ -1,15 +1,4 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-interface BudgetState
-{
-  dayKey: string;
-  used: number;
-}
-
-const BUDGET: BudgetState = {
-  dayKey: "",
-  used: 0,
-};
+import { consumeBudget, remainingPersistentBudget } from "./budget-store";
 
 /**
  * @brief Return whether public Gemini calls are enabled.
@@ -22,57 +11,41 @@ export function liveModeEnabled(): boolean
 }
 
 /**
- * @brief Daily Gemini call budget. Defaults to 20 when live mode is on.
+ * @brief Daily Gemini call budget. Defaults to 20. Zero disables live calls.
  */
 export function dailyBudget(): number
 {
-  const parsed = Number(process.env.LIVE_DAILY_BUDGET || "20");
-  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 20;
+  const raw = process.env.LIVE_DAILY_BUDGET;
+  if (raw === undefined || raw.trim() === "")
+  {
+    return 20;
+  }
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 0)
+  {
+    return 20;
+  }
+  return Math.floor(parsed);
 }
 
 /**
- * @brief Consume one call from the daily budget.
+ * @brief Consume upstream Gemini attempts from the persistent daily budget.
+ * @param attempts Number of upstream attempts, including fallback models
  */
-export function takeBudgetSlot(): boolean
+export async function takeBudgetSlots(attempts = 1): Promise<boolean>
 {
-  const key = pacificDayKey();
-  if (BUDGET.dayKey !== key)
-  {
-    BUDGET.dayKey = key;
-    BUDGET.used = 0;
-  }
-  if (BUDGET.used >= dailyBudget())
+  const limit = dailyBudget();
+  if (limit <= 0)
   {
     return false;
   }
-  BUDGET.used += 1;
-  return true;
+  return consumeBudget(attempts, limit);
 }
 
 /**
- * @brief Remaining calls in today's budget.
+ * @brief Remaining calls in today's persistent budget.
  */
-export function remainingBudget(): number
+export async function remainingBudget(): Promise<number>
 {
-  const key = pacificDayKey();
-  if (BUDGET.dayKey !== key)
-  {
-    return dailyBudget();
-  }
-  return Math.max(0, dailyBudget() - BUDGET.used);
+  return remainingPersistentBudget(dailyBudget());
 }
-
-/**
- * @brief Day key in Pacific time, matching Gemini daily quota reset.
- */
-function pacificDayKey(): string
-{
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Los_Angeles",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
-
-void DAY_MS;

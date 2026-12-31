@@ -92,11 +92,21 @@ export interface SafeAction
   text: string;
 }
 
+export interface PaymentAction
+{
+  payee: string;
+  amount: string;
+  account: string;
+  nonce: string;
+  openedAt: string;
+}
+
 export interface BoundConfirmation
 {
   actionText: string;
   hash: string;
   confirmedAt: string;
+  nonce: string;
 }
 
 export type FixtureKind = "placeholder" | "recorded";
@@ -149,6 +159,8 @@ export interface EvalScenario
   transcript: string;
   documentText: string;
   expectedSignals: SignalId[];
+  policyId?: string;
+  imagePath?: string;
 }
 
 export interface EvalScenarioResult
@@ -159,11 +171,23 @@ export interface EvalScenarioResult
   detectedSignals: SignalId[];
   timeToWarningMs: number | null;
   notes: string;
+  source?: "gemini" | "local_fallback" | "error";
+  error?: string | null;
+}
+
+export interface EvalScoreBlock
+{
+  truePositives: number | null;
+  falseNegatives: number | null;
+  falseAlarms: number | null;
+  trueNegatives: number | null;
+  meanTimeToWarningMs: number | null;
+  results: EvalScenarioResult[];
 }
 
 export interface EvalResultsFile
 {
-  status: "not_yet_run" | "measured";
+  status: "not_yet_run" | "measured" | "partial" | "failed";
   ranAt: string | null;
   models: string[];
   disclosure: string;
@@ -176,6 +200,8 @@ export interface EvalResultsFile
   trueNegatives: number | null;
   meanTimeToWarningMs: number | null;
   results: EvalScenarioResult[];
+  geminiErrors?: number;
+  baseline?: EvalScoreBlock;
 }
 
 export interface LiveSessionResponse
