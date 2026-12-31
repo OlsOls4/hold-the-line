@@ -6,7 +6,7 @@ import {
   type AnalysisResult,
   type DecisionScore,
 } from "../src/shared/analysis";
-import { DECISION_FLAG_THRESHOLD } from "../src/shared/constants";
+import { DECISION_FLAG_THRESHOLD, DOCUMENT_MODEL } from "../src/shared/constants";
 import { SCAM_SIGNALS } from "../src/shared/signals";
 import type { SignalId } from "../src/shared/types";
 import { liveModeEnabled } from "./gate";
@@ -96,16 +96,26 @@ export async function runAnalysis(input: AnalyseInput): Promise<AnalyseOutput>
     const verifiedNote = analysis.unverifiedClaimCount > 0
       ? ` ${analysis.unverifiedClaimCount} Gemini quote(s) were dropped because they were not verbatim.`
       : "";
+    const fallbackNote = checked.model !== DOCUMENT_MODEL
+      ? ` ${DOCUMENT_MODEL} did not answer, so the cross-check used ${checked.model}.`
+      : "";
+    if (fallbackNote)
+    {
+      analysis = {
+        ...analysis,
+        fallbackReason: fallbackNote.trim(),
+      };
+    }
     return {
       analysis,
-      message: `Gemini cross-check with ${analysis.model}${analysis.latencyMs !== null ? ` in ${analysis.latencyMs} ms` : ""}.${verifiedNote}`,
+      message: `Gemini cross-check with ${analysis.model}${analysis.latencyMs !== null ? ` in ${analysis.latencyMs} ms` : ""}.${fallbackNote}${verifiedNote}`,
       liveGemini: true,
     };
   }
   catch (error)
   {
-    const reason = isQuotaError(error)
-      ? "Gemini quota is used up."
+    const reason = isQuotaError(error) || (error instanceof Error && error.message === "quota")
+      ? "Gemini is rate-limited or today's call budget is used up. Replay still works."
       : error instanceof Error
         ? error.message
         : "Gemini analysis failed.";

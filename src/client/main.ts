@@ -434,7 +434,7 @@ async function runChallenge(): Promise<void>
     }
     if (!response.ok || !body.analysis)
     {
-      required("challenge-status").textContent = body.message || "The challenge could not be run.";
+      required("challenge-status").textContent = quotaMessage(response.status, body.message);
       return;
     }
     renderAnalysis(body.analysis);
@@ -604,7 +604,9 @@ async function analyseCurrent(reason: string): Promise<void>
     {
       renderAnalysis(body.analysis);
       required("live-status").textContent = `${reason} ${body.message || ""}`.trim();
+      return;
     }
+    required("live-status").textContent = quotaMessage(response.status, body.message);
   }
   catch
   {
@@ -816,7 +818,8 @@ function provenanceLabel(analysis: AnalysisResult): string
   {
     const latency = analysis.latencyMs !== null ? `, ${analysis.latencyMs} ms` : "";
     const decision = analysis.decisionModel ? ` + ${analysis.decisionModel}` : "";
-    return `Gemini · ${analysis.model ?? "unknown model"}${decision}${latency}`;
+    const fallback = analysis.fallbackReason ? ` · ${analysis.fallbackReason}` : "";
+    return `Gemini · ${analysis.model ?? "unknown model"}${decision}${latency}${fallback}`;
   }
   return `local fallback${analysis.fallbackReason ? ` · ${analysis.fallbackReason}` : ""}`;
 }
@@ -1359,6 +1362,20 @@ function required(id: string): HTMLElement
     throw new Error(`Missing element #${id}`);
   }
   return element;
+}
+
+/**
+ * @brief Turn a failed analysis response into a plain status line.
+ * @param status HTTP status
+ * @param message Server message, if any
+ */
+function quotaMessage(status: number, message: string | undefined): string
+{
+  if (status === 429)
+  {
+    return message || "Gemini is rate-limited or today's call budget is used up. Replay still works.";
+  }
+  return message || "The challenge could not be run.";
 }
 
 void boot();

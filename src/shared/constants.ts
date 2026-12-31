@@ -7,8 +7,15 @@ export const LIVE_MODEL_TURN = "gemini-live-1";
 export const TRANSCRIBE_LIVE_MODEL = "gemini-transcribe-live-1";
 export const TRANSCRIBE_MODEL = "gemini-transcribe-1";
 export const DOCUMENT_MODEL = "gemini-helium";
-export const DOCUMENT_MODEL_FALLBACK = "gemini-4-hydrogen";
-export const DOCUMENT_MODEL_FALLBACK_2 = "gemini-3.8-flash";
+export const DOCUMENT_MODEL_FALLBACK = "gemini-3.5-flash-lite";
+export const DOCUMENT_MODEL_FALLBACK_2 = "gemini-4-hydrogen";
+export const DOCUMENT_MODEL_FALLBACK_3 = "gemini-3.8-flash";
+export const CROSS_CHECK_MODELS = [
+  DOCUMENT_MODEL,
+  DOCUMENT_MODEL_FALLBACK,
+  DOCUMENT_MODEL_FALLBACK_2,
+  DOCUMENT_MODEL_FALLBACK_3,
+] as const;
 export const DECISION_MODEL = "gemini-decision-2";
 export const DECISION_MODEL_FALLBACK = "gemini-decision-1";
 

@@ -12,4 +12,6 @@ data/
 .pglite/
 test-results/
 playwright-report/
+video/out/
+video/work/
 

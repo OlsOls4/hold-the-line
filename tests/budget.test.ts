@@ -12,6 +12,9 @@ describe("persistent daily budget", () =>
     resetBudgetQueue();
     delete process.env.BUDGET_STORE_PATH;
     delete process.env.LIVE_DAILY_BUDGET;
+    delete process.env.CURSOR_APP_ID;
+    delete process.env.LIVE_MODE_ENABLED;
+    delete process.env.GEMINI_API_KEY;
   });
 
   it("keeps the used count after a simulated restart", async () =>
@@ -30,5 +33,18 @@ describe("persistent daily budget", () =>
   {
     process.env.LIVE_DAILY_BUDGET = "0";
     expect(dailyBudget()).toBe(0);
+  });
+
+  it("keeps the local daily budget at 20 and uses 150 on the published host", async () =>
+  {
+    const { liveModeEnabled } = await import("../server/gate");
+    expect(dailyBudget()).toBe(20);
+    expect(liveModeEnabled()).toBe(false);
+    process.env.CURSOR_APP_ID = "app_test";
+    process.env.GEMINI_API_KEY = "test-key";
+    expect(dailyBudget()).toBe(150);
+    expect(liveModeEnabled()).toBe(true);
+    process.env.LIVE_MODE_ENABLED = "false";
+    expect(liveModeEnabled()).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 # Hold the Line: See Through the Story
 
-Hold up the letter or phone screen while the caller talks. The app marks the words that do not match, and it never says a call is safe.
+Hold the Line is a live call-safety companion. While someone is on the phone, it checks what the caller says against the letter, invoice or phone screen in front of you, and marks the words that do not match. The image is evidence for that check. The product is the call check, and the app never says a call is safe.
 
 ## Setup in under 5 minutes
 
@@ -23,7 +23,16 @@ export LIVE_DAILY_BUDGET=20
 npm run dev
 ```
 
-`LIVE_MODE_ENABLED` must stay false on a public UK, EEA or Swiss deployment until the Gemini project is on Paid Services. The Gemini API Additional Terms say: “You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom.”
+`LIVE_MODE_ENABLED` must stay false on a public UK, EEA or Swiss deployment until the Gemini project is on Paid Services. The Gemini API Additional Terms say: “You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom.” On the published app, live mode turns on when `GEMINI_API_KEY` is present and `LIVE_MODE_ENABLED` is not explicitly false. The published daily budget defaults to 150 calls and is stored persistently.
+
+## Demo video
+
+```bash
+npm run dev
+npm run video
+```
+
+The cut is driven by `video/shot-list.json` and writes `video/out/demo-draft.mp4`. While the bank and supplier replays are placeholders, the draft carries a **PLACEHOLDER RUN** watermark. After `npm run record` writes real Gemini fixtures, the same `npm run video` command drops that watermark.
 
 ## What to try
 
@@ -58,7 +67,9 @@ Verified on 31 December 2026 from the official Gemini API docs:
 - **Cross-check:** `gemini-helium` with structured JSON output. The request contains the caller transcript and the document text or image. The model returns claims, verbatim quotes, and `box_2d` coordinates on a 0–1000 grid. Code then checks that every displayed quote exists in the source text.
 - **Calibrated checks:** `gemini-decision-2` asks one yes/no question per scam signal over the same caller and document text.
 - **Transcription:** `gemini-transcribe-live-1` on the Live API, text modality, 16 kHz PCM. The browser receives a short-lived token only when live mode is on.
-- Fallbacks, used only if the preferred model is unavailable: `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-decision-1`.
+- Cross-check fallbacks, used on a 429 or if the preferred model is unavailable: `gemini-3.5-flash-lite`, then `gemini-4-hydrogen`, then `gemini-3.8-flash`. The model that actually answered is named in the provenance label.
+- Decision fallback: `gemini-decision-1`.
+- If every cross-check model is rate-limited, the page keeps working and shows the labelled local fallback.
 - The long-lived key stays on the server.
 
 Regex rules remain as a labelled offline fallback and as the evaluation baseline. They are not the reasoning core when Gemini is available.
