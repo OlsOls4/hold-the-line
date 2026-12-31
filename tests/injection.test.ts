@@ -24,6 +24,13 @@ describe("injection scanner", () =>
     expect(hits.some((hit) => /zero-width/i.test(hit.quote))).toBe(true);
   });
 
+  it("reports the same zero-width document on repeated scans", () =>
+  {
+    const text = "Safe letter\u200B with hidden marks";
+    expect(scanInjection(text).length).toBe(scanInjection(text).length);
+    expect(scanInjection(text).some((hit) => /zero-width/i.test(hit.quote))).toBe(true);
+  });
+
   it("leaves an ordinary bank letter unflagged", () =>
   {
     const hits = scanInjection(

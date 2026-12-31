@@ -1,23 +1,36 @@
 {
   "kind": "placeholder",
   "label": "PLACEHOLDER fixture — not real Gemini output",
-  "disclosure": "Staged supplier-policy scenario. No Gemini call. The same ledger engine uses a different check set.",
+  "disclosure": "Staged supplier-policy scenario. No Gemini call. The supplier invoice image is shown, not the bank letter.",
   "title": "Supplier changed bank details",
   "recordedAt": null,
   "models": [],
+  "policyId": "supplier",
+  "documentText": "Northline Supplies\nUpdated bank details\nSort code 00-00-00\nAccount 12345678\nPlease pay this invoice today.\nPrevious account on file:\nSort code 20-00-00\nAccount 87654321",
+  "documentImage": "/samples/supplier-invoice.png",
+  "callerText": "",
+  "analysis": null,
   "events": [
     {
       "atMs": 0,
       "type": "status",
-      "text": "Placeholder supplier replay. Policy: supplier changed bank details.",
-      "payload": { "view": "letter", "policyId": "supplier" }
+      "text": "Placeholder supplier replay. The Northline Supplies invoice is on screen.",
+      "payload": {
+        "view": "letter",
+        "policyId": "supplier",
+        "documentImage": "/samples/supplier-invoice.png"
+      }
     },
     {
       "atMs": 1400,
       "type": "caption",
       "speaker": "caller",
       "text": "Hello, this is accounts at Northline Supplies. Our bank details have changed.",
-      "payload": { "view": "letter", "policyId": "supplier" }
+      "payload": {
+        "view": "letter",
+        "policyId": "supplier",
+        "documentImage": "/samples/supplier-invoice.png"
+      }
     },
     {
       "atMs": 3800,
@@ -27,26 +40,49 @@
       "payload": {
         "view": "letter",
         "policyId": "supplier",
-        "documentQuote": "Updated bank details"
+        "documentImage": "/samples/supplier-invoice.png",
+        "documentQuote": "Updated bank details",
+        "ymin": 150,
+        "xmin": 78,
+        "ymax": 184,
+        "xmax": 480
       }
     },
     {
       "atMs": 7000,
       "type": "warning",
       "text": "Unsafe request: pay a changed account today, and keep it quiet.",
-      "payload": { "view": "letter", "policyId": "supplier" }
+      "payload": {
+        "view": "letter",
+        "policyId": "supplier",
+        "documentImage": "/samples/supplier-invoice.png",
+        "callerQuote": "Please pay the new account today",
+        "documentQuote": "Account 12345678",
+        "ymin": 267,
+        "xmin": 78,
+        "ymax": 292,
+        "xmax": 408
+      }
     },
     {
       "atMs": 9800,
       "type": "safe_step",
       "text": "I will not change payment details on this call. I will phone the supplier on the number already on file and confirm.",
-      "payload": { "view": "letter", "policyId": "supplier" }
+      "payload": {
+        "view": "letter",
+        "policyId": "supplier",
+        "documentImage": "/samples/supplier-invoice.png"
+      }
     },
     {
       "atMs": 12000,
       "type": "status",
       "text": "Supplier replay finished. Placeholder fixture.",
-      "payload": { "view": "letter", "policyId": "supplier" }
+      "payload": {
+        "view": "letter",
+        "policyId": "supplier",
+        "documentImage": "/samples/supplier-invoice.png"
+      }
     }
   ]
 }

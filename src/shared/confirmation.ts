@@ -1,4 +1,19 @@
-import type { BoundConfirmation } from "./types";
+import type { BoundConfirmation, PaymentAction } from "./types";
+
+/**
+ * @brief Build the canonical action string for a specific payment look.
+ * @param action Payee, amount, account, nonce and open time
+ */
+export function canonicalPaymentAction(action: PaymentAction): string
+{
+  return [
+    `payee=${action.payee.trim()}`,
+    `amount=${action.amount.trim()}`,
+    `account=${action.account.trim()}`,
+    `nonce=${action.nonce.trim()}`,
+    `openedAt=${action.openedAt.trim()}`,
+  ].join("|");
+}
 
 /**
  * @brief Hash the exact action text with SHA-256.
@@ -14,15 +29,26 @@ export async function hashActionText(actionText: string): Promise<string>
 /**
  * @brief Bind a confirmation to the hash of the exact action text.
  * @param actionText Exact wording the user confirmed
+ * @param nonce Single-use nonce bound to this look
  */
-export async function bindConfirmation(actionText: string): Promise<BoundConfirmation>
+export async function bindConfirmation(actionText: string, nonce = ""): Promise<BoundConfirmation>
 {
   const hash = await hashActionText(actionText);
   return {
     actionText,
     hash,
     confirmedAt: new Date().toISOString(),
+    nonce,
   };
+}
+
+/**
+ * @brief Bind a confirmation to a specific payee, amount, account and nonce.
+ * @param action Payment look fields
+ */
+export async function bindPaymentAction(action: PaymentAction): Promise<BoundConfirmation>
+{
+  return bindConfirmation(canonicalPaymentAction(action), action.nonce);
 }
 
 /**
@@ -41,6 +67,23 @@ export async function confirmationMatches(
   }
   const currentHash = await hashActionText(currentActionText);
   return timingSafeEqual(confirmation.hash, currentHash);
+}
+
+/**
+ * @brief Check that a confirmation still matches the current payment look.
+ * @param confirmation Previously bound confirmation
+ * @param action Current payment look
+ */
+export async function paymentActionMatches(
+  confirmation: BoundConfirmation,
+  action: PaymentAction,
+): Promise<boolean>
+{
+  if (confirmation.nonce !== action.nonce)
+  {
+    return false;
+  }
+  return confirmationMatches(confirmation, canonicalPaymentAction(action));
 }
 
 /**

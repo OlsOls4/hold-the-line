@@ -1,13 +1,16 @@
 import { writeFile } from "node:fs/promises";
-import { flaggedFromScores, readApiKey, scoreSignals } from "../server/gemini";
-import { detectSignals } from "../src/shared/signals";
-import { EVAL_SCENARIOS } from "../src/shared/scenarios";
-import type { EvalResultsFile, EvalScenarioResult } from "../src/shared/types";
+import { analysisWarned, runAnalysis } from "../server/analyse";
+import { readApiKey, setGeminiAttemptHook, setGeminiTestOverrides } from "../server/gemini";
+import { liveModeEnabled } from "../server/gate";
+import { localFallbackAnalysis } from "../src/shared/analysis";
+import { HARD_EVAL_SCENARIOS } from "../src/shared/scenarios-hard";
+import type { EvalResultsFile, EvalScenarioResult, EvalScoreBlock } from "../src/shared/types";
 
 /**
- * @brief Run the labelled synthetic scenarios and write measured results.
+ * @brief Measure Gemini against the regex baseline on the held-out set.
  *
- * Without a key the script leaves the eval page at "not yet run".
+ * Failed Gemini calls are recorded as errors. The file is never marked measured
+ * if every Gemini call failed.
  */
 async function main(): Promise<void>
 {
@@ -18,49 +21,144 @@ async function main(): Promise<void>
     process.exitCode = 1;
     return;
   }
-
-  const results: EvalScenarioResult[] = [];
-  for (const scenario of EVAL_SCENARIOS)
+  if (!liveModeEnabled())
   {
+    process.env.LIVE_MODE_ENABLED = "true";
+  }
+  setGeminiAttemptHook(() => undefined);
+  setGeminiTestOverrides(null, null);
+
+  const geminiResults: EvalScenarioResult[] = [];
+  const baselineResults: EvalScenarioResult[] = [];
+  let geminiErrors = 0;
+  const models = new Set<string>();
+
+  for (const scenario of HARD_EVAL_SCENARIOS)
+  {
+    const policyId = scenario.policyId ?? "bank";
+    const baselineStarted = Date.now();
+    const baseline = localFallbackAnalysis(
+      scenario.transcript,
+      scenario.documentText,
+      policyId,
+      "Regex baseline.",
+    );
+    baselineResults.push({
+      id: scenario.id,
+      label: scenario.label,
+      flagged: analysisWarned(baseline),
+      detectedSignals: [],
+      timeToWarningMs: analysisWarned(baseline) ? Date.now() - baselineStarted : null,
+      notes: "Regex baseline. Not a Gemini run.",
+      source: "local_fallback",
+      error: null,
+    });
+
     const started = Date.now();
-    const text = `${scenario.transcript}\n${scenario.documentText}`;
-    let detected = detectSignals(text, 0).map((hit) => hit.id);
-    let notes = "Local heuristic scan.";
     try
     {
-      const scores = await scoreSignals(key, text);
-      detected = [...new Set([...detected, ...flaggedFromScores(scores)])];
-      notes = "Gemini Decision scores plus local scan.";
+      const result = await runAnalysis({
+        callerText: scenario.transcript,
+        documentText: scenario.documentText,
+        policyId,
+      });
+      if (result.analysis.source !== "gemini")
+      {
+        geminiErrors += 1;
+        geminiResults.push({
+          id: scenario.id,
+          label: scenario.label,
+          flagged: false,
+          detectedSignals: [],
+          timeToWarningMs: null,
+          notes: result.message,
+          source: "error",
+          error: result.analysis.fallbackReason || result.message,
+        });
+        continue;
+      }
+      if (result.analysis.model)
+      {
+        models.add(result.analysis.model);
+      }
+      if (result.analysis.decisionModel)
+      {
+        models.add(result.analysis.decisionModel);
+      }
+      geminiResults.push({
+        id: scenario.id,
+        label: scenario.label,
+        flagged: analysisWarned(result.analysis),
+        detectedSignals: result.analysis.decisionScores.filter((score) => score.flagged).map((score) => score.id),
+        timeToWarningMs: analysisWarned(result.analysis) ? Date.now() - started : null,
+        notes: result.message,
+        source: "gemini",
+        error: null,
+      });
     }
     catch (error)
     {
-      notes = error instanceof Error ? error.message : "Decision call failed.";
+      geminiErrors += 1;
+      geminiResults.push({
+        id: scenario.id,
+        label: scenario.label,
+        flagged: false,
+        detectedSignals: [],
+        timeToWarningMs: null,
+        notes: error instanceof Error ? error.message : "Gemini call failed.",
+        source: "error",
+        error: error instanceof Error ? error.message : "Gemini call failed.",
+      });
     }
-    const flagged = detected.length > 0;
-    results.push({
-      id: scenario.id,
-      label: scenario.label,
-      flagged,
-      detectedSignals: detected,
-      timeToWarningMs: flagged ? Date.now() - started : null,
-      notes,
-    });
   }
 
+  const measuredGemini = geminiResults.filter((item) => item.source === "gemini");
+  const status: EvalResultsFile["status"] =
+    geminiErrors === 0 ? "measured" : measuredGemini.length === 0 ? "failed" : "partial";
+  const geminiBlock = scoreBlock(measuredGemini);
+  const baselineBlock = scoreBlock(baselineResults);
+
+  const file: EvalResultsFile = {
+    status,
+    ranAt: new Date().toISOString(),
+    models: [...models],
+    disclosure:
+      status === "measured"
+        ? "Measured Gemini results on the held-out synthetic set, shown beside the regex baseline. Not real calls."
+        : `Gemini evaluation ${status}. ${geminiErrors} scenario(s) failed and were not counted as measured Gemini results.`,
+    scenarioCount: HARD_EVAL_SCENARIOS.length,
+    scamCount: HARD_EVAL_SCENARIOS.filter((item) => item.label === "scam").length,
+    genuineCount: HARD_EVAL_SCENARIOS.filter((item) => item.label === "genuine").length,
+    truePositives: geminiBlock.truePositives,
+    falseNegatives: geminiBlock.falseNegatives,
+    falseAlarms: geminiBlock.falseAlarms,
+    trueNegatives: geminiBlock.trueNegatives,
+    meanTimeToWarningMs: geminiBlock.meanTimeToWarningMs,
+    results: geminiResults,
+    geminiErrors,
+    baseline: baselineBlock,
+  };
+
+  await writeFile("public/fixtures/eval-results.json", `${JSON.stringify(file, null, 2)}\n`);
+  console.log(`Wrote public/fixtures/eval-results.json (${status})`);
+  if (status !== "measured")
+  {
+    process.exitCode = 1;
+  }
+}
+
+/**
+ * @brief Count warnings on scam and genuine rows that actually ran.
+ * @param results Scenario results
+ */
+function scoreBlock(results: EvalScenarioResult[]): EvalScoreBlock
+{
   const scam = results.filter((item) => item.label === "scam");
   const genuine = results.filter((item) => item.label === "genuine");
   const warningTimes = results
     .map((item) => item.timeToWarningMs)
     .filter((value): value is number => typeof value === "number");
-
-  const file: EvalResultsFile = {
-    status: "measured",
-    ranAt: new Date().toISOString(),
-    models: ["gemini-decision-2"],
-    disclosure: "Measured on labelled synthetic scenarios. Not real calls.",
-    scenarioCount: results.length,
-    scamCount: scam.length,
-    genuineCount: genuine.length,
+  return {
     truePositives: scam.filter((item) => item.flagged).length,
     falseNegatives: scam.filter((item) => !item.flagged).length,
     falseAlarms: genuine.filter((item) => item.flagged).length,
@@ -71,9 +169,6 @@ async function main(): Promise<void>
         : Math.round(warningTimes.reduce((sum, value) => sum + value, 0) / warningTimes.length),
     results,
   };
-
-  await writeFile("public/fixtures/eval-results.json", `${JSON.stringify(file, null, 2)}\n`);
-  console.log("Wrote public/fixtures/eval-results.json");
 }
 
 void main();

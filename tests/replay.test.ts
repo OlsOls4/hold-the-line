@@ -52,10 +52,11 @@ describe("timed replay engine", () =>
       kind: "recorded",
       label: "Recorded run",
       disclosure: "Captured from Gemini.",
+      recordedAt: "2026-12-31T20:00:00.000Z",
       events: [],
-      models: ["gemini-live-1"],
+      models: ["gemini-helium"],
     });
-    expect(replayBanner(recorded)).toContain("Recorded run");
+    expect(replayBanner(recorded)).toContain("recorded Gemini run");
     expect(replayBanner(recorded)).not.toMatch(/placeholder/i);
   });
 });

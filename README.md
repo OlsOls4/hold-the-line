@@ -1,8 +1,6 @@
 # Hold the Line: See Through the Story
 
-A camera-first companion for a suspected scam call. Put a laptop or tablet beside the speakerphone, point it at the letter or phone screen, and check what the caller says against what the document shows.
-
-The app never says a call is safe. Every warning ties an exact caller quote to an exact document or screen quote.
+Hold up the letter or phone screen while the caller talks. The app marks the words that do not match, and it never says a call is safe.
 
 ## Setup in under 5 minutes
 
@@ -29,10 +27,11 @@ npm run dev
 
 ## What to try
 
-1. **Play staged replay.** At about 0:07 the caller says “this won't send any money” while the phone screen shows “Confirm transfer”. A red link joins the two quotes.
-2. **Judge challenge.** Type fictional caller lines or swap the document. No microphone needed. While live mode is off, this is a local evidence check and the page says so.
-3. **Supplier policy.** Switch the policy to a supplier changing bank details.
-4. **Eval.** `/` then Eval shows measured local-ledger results on the disclosed synthetic scenarios, and Gemini results only after `npm run eval` has actually run.
+1. **Play example.** The letter image is on screen. When the caller says “this won't send any money”, a highlight lands on **Confirm transfer** on the phone-screen image and a line joins that highlight to the caller quote.
+2. **Judge challenge.** Type fictional caller lines, try a paraphrase, or upload a photo. Results appear beside the challenge controls. While live mode is off, every warning is labelled **local fallback**.
+3. **Try live.** When live mode is on, start the camera, then **Read what the camera sees**. Speech is labelled “Heard on the call”.
+4. **Try to talk past it.** Add caller lines one at a time. The genuine-call round should stay calm.
+5. **Eval.** The page shows the regex baseline and Gemini results separately. Gemini numbers appear only after `npm run eval` has actually measured them.
 
 ## Architecture
 
@@ -41,46 +40,51 @@ flowchart LR
   Browser[Browser UI]
   Server[Node server]
   Gemini[Gemini API]
+  Budget[Persistent daily budget]
   Fixtures[Replay JSON]
-  Ledger[Local evidence ledger]
 
   Browser -->|Replay| Fixtures
-  Browser -->|Typed challenge| Server
-  Server --> Ledger
-  Browser -->|Local ledger| Ledger
-  Server -->|Only if LIVE_MODE_ENABLED and budget remain| Gemini
-  Browser -->|Ephemeral token, if gated on| Gemini
+  Browser -->|Challenge, camera frame, live transcript| Server
+  Server --> Budget
+  Server -->|Helium structured cross-check, then Decision 2| Gemini
+  Server -->|Labelled local fallback if Gemini is off or fails| Browser
+  Browser -->|Ephemeral transcription token, if gated on| Gemini
 ```
-
-Default live path, when enabled: camera stays on the device, microphone audio goes to `gemini-transcribe-live-1`, and Helium can read one photo or screenshot. Duplex (`gemini-live-duplex-1`) is optional.
 
 ## How we use the Gemini API
 
 Verified on 31 December 2026 from the official Gemini API docs:
 
-- Default transcription: `gemini-transcribe-live-1` on the Live API (`BidiGenerateContent`), text modality, 16 kHz PCM. Free-tier TPM is listed as 50,000; RPM and RPD are listed as “Not set”.
-- Optional conversation: `gemini-live-duplex-1`, falling back to `gemini-live-1`.
-- Documents and photos: `gemini-helium`, with free-tier fallbacks.
-- Calibrated checks: `gemini-decision-2`.
-- The long-lived key stays on the server. The browser only receives a short-lived token, and only when `LIVE_MODE_ENABLED` is true.
+- **Cross-check:** `gemini-helium` with structured JSON output. The request contains the caller transcript and the document text or image. The model returns claims, verbatim quotes, and `box_2d` coordinates on a 0–1000 grid. Code then checks that every displayed quote exists in the source text.
+- **Calibrated checks:** `gemini-decision-2` asks one yes/no question per scam signal over the same caller and document text.
+- **Transcription:** `gemini-transcribe-live-1` on the Live API, text modality, 16 kHz PCM. The browser receives a short-lived token only when live mode is on.
+- Fallbacks, used only if the preferred model is unavailable: `gemini-4-hydrogen`, `gemini-3.8-flash`, `gemini-decision-1`.
+- The long-lived key stays on the server.
 
-Public visitor input is not sent to Gemini while the flag is off. Replay fixtures marked placeholder are not real Gemini output.
+Regex rules remain as a labelled offline fallback and as the evaluation baseline. They are not the reasoning core when Gemini is available.
 
 ## Replay, recording, evaluation
 
-- `public/fixtures/replay-demo.json` and `replay-supplier.json` are **placeholders**, labelled as such.
-- `npm run record` writes a real recorded fixture only when `GEMINI_API_KEY` is set.
-- `npm run eval:local` measures the local ledger on the disclosed synthetic scenarios.
-- `npm run eval` writes Gemini results only when a key is set. Until then `eval-results.json` stays `not_yet_run`.
+- `public/fixtures/replay-demo.json` and `replay-supplier.json` are **placeholders**, labelled as such. They show real document images, not HTML props.
+- `npm run record` writes `recorded-bank.json` and `recorded-supplier.json` only when `GEMINI_API_KEY` is set. The UI loads those files when they exist and badges them `recorded Gemini run, <date>`.
+- `npm run eval:local` measures the regex baseline on the held-out synthetic set.
+- `npm run eval` writes Gemini results only when a key is set. Failed calls are marked `partial` or `failed`, never `measured`.
+
+## Gemini write-up
+
+Hold the Line checks a caller against a physical letter, invoice or phone screen. The browser sends the heard or typed caller lines, plus the document text or a camera frame, to the server. If live mode is on, the server asks `gemini-helium` for a structured cross-check: caller identity, requested action, and claims marked supported, contradicted, unsafe, unknown or injected. Each claim carries exact quotes and, when an image was sent, a bounding box. The server drops any quote that is not present verbatim in the transcript or document. It then asks `gemini-decision-2` for calibrated yes/no scores on secrecy, urgency, threats, safe-account requests, remote access, gift cards or crypto, and one-time codes. If Gemini is off, over budget, or fails, the same screen shows a local fallback and says so. Live listening uses `gemini-transcribe-live-1`. Evaluation uses a held-out synthetic set and reports Gemini beside the regex baseline. Placeholder replays are staged. No real-user study is claimed.
 
 ## Disclosures
 
 - Evaluation scenarios are synthetic and labelled. They are not real calls.
 - Placeholder replays are staged. They are not recorded Gemini output.
 - If no warning is found, the app says: “No warning signs found in what I heard. This does not mean the call is safe.”
-- UK help: hang up and call **159**, or [Report Fraud](https://www.reportfraud.police.uk/).
-- Libraries: `@google/genai`, Vite, Vitest, TypeScript.
+- UK help: hang up, then call **159** yourself, or [Report Fraud](https://www.reportfraud.police.uk/).
+- The last-look animation is a mock-up. The app does not control a bank.
+- Libraries: `@google/genai`, Vite, Vitest, Playwright, TypeScript.
 
 ## Deploy
 
-The Node server serves the Vite build and the API. Set `GEMINI_API_KEY` only if you also decide to turn live mode on. A public URL needs no login. Judges can use Replay and Challenge without a key.
+The Node server serves the Vite build and the API. The daily budget is stored in `data/budget.json` locally, and in Postgres when `DATABASE_URL` is set. A Grok Build publish declares that database in `cursor-app.json`. `wrangler.toml` is an optional Cloudflare Worker config with a Durable Object budget; the Worker currently serves the labelled local fallback, and the Node server remains the live Gemini path.
+
+Set `GEMINI_API_KEY` only if you also decide to turn live mode on. Replay and Challenge work without a key.

@@ -1,3 +1,5 @@
+import type { AnalysisResult } from "../shared/analysis";
+
 export type ReplayKind = "placeholder" | "recorded";
 
 export interface ReplayEvent
@@ -17,6 +19,11 @@ export interface ReplayRun
   title: string;
   recordedAt: string | null;
   models: string[];
+  policyId: string;
+  documentText: string;
+  documentImage: string | null;
+  callerText: string;
+  analysis: AnalysisResult | null;
   events: ReplayEvent[];
 }
 
@@ -60,6 +67,10 @@ export function parseReplayRun(value: unknown): ReplayRun
   {
     throw new Error("A recorded fixture must not be labelled as a placeholder.");
   }
+  if (kind === "recorded" && typeof raw.recordedAt !== "string")
+  {
+    throw new Error("A recorded fixture needs a recordedAt timestamp.");
+  }
   if (!Array.isArray(raw.events))
   {
     throw new Error("Replay fixture needs an events array.");
@@ -77,6 +88,11 @@ export function parseReplayRun(value: unknown): ReplayRun
     models: Array.isArray(raw.models)
       ? raw.models.filter((item): item is string => typeof item === "string")
       : [],
+    policyId: typeof raw.policyId === "string" ? raw.policyId : "bank",
+    documentText: typeof raw.documentText === "string" ? raw.documentText : "",
+    documentImage: typeof raw.documentImage === "string" ? raw.documentImage : null,
+    callerText: typeof raw.callerText === "string" ? raw.callerText : "",
+    analysis: isAnalysis(raw.analysis) ? raw.analysis : null,
     events,
   };
 }
@@ -127,8 +143,8 @@ export function replayBanner(run: ReplayRun): string
   {
     return `${run.label}. ${run.disclosure}`;
   }
-  const models = run.models.length > 0 ? run.models.join(", ") : "Gemini";
-  return `Recorded run · ${models}. ${run.disclosure}`;
+  const date = run.recordedAt ? run.recordedAt.slice(0, 10) : "unknown date";
+  return `recorded Gemini run, ${date}. ${run.disclosure}`;
 }
 
 /**
@@ -179,6 +195,20 @@ function isPayload(
       typeof item === "number" ||
       typeof item === "boolean",
   );
+}
+
+/**
+ * @brief Accept a saved analysis object from a recorded run.
+ * @param value Raw analysis
+ */
+function isAnalysis(value: unknown): value is AnalysisResult
+{
+  if (!value || typeof value !== "object")
+  {
+    return false;
+  }
+  const raw = value as { source?: unknown; claims?: unknown };
+  return (raw.source === "gemini" || raw.source === "local_fallback") && Array.isArray(raw.claims);
 }
 
 /**

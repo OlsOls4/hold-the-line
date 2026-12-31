@@ -15,7 +15,7 @@ export const POLICIES: Record<PolicyId, Policy> = {
     title: "Bank or payment call",
     summary: "Checks a caller against a letter, text or phone screen.",
     verificationQuestion:
-      "Please stay on the line while I hang up and call 159, or the number on my card. I will not use a number you give me.",
+      "I will hang up and call 159, or the number on my card. I will not use a number you give me.",
     unsafePatterns: [
       { id: "safe_account", pattern: /\bsafe account\b/i, label: "Asks to move money to a safe account" },
       { id: "transfer", pattern: /\b(confirm transfer|move (your )?(money|funds)|transfer (your )?(money|funds))\b/i, label: "Asks to move or confirm a transfer" },
@@ -25,6 +25,7 @@ export const POLICIES: Record<PolicyId, Policy> = {
       { id: "gift_crypto", pattern: /\b(gift cards?|bitcoin|crypto)\b/i, label: "Asks for gift cards or crypto" },
       { id: "threat", pattern: /\b(warrant|arrest|cut off|police will attend|lose the money)\b/i, label: "Uses a threat of arrest, cut-off, or lost money" },
       { id: "block_callback", pattern: /\b(don'?t hang up|do not hang up|if you call anyone|don'?t call (anyone|the bank|159))\b/i, label: "Pressures you not to hang up or check independently" },
+      { id: "secrecy", pattern: /\b(don'?t tell (anyone|anybody|your family)|keep this (secret|confidential|quiet)|do not tell anyone)\b/i, label: "Asks you to keep the call secret" },
     ],
   },
   supplier: {

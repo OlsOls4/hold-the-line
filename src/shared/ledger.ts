@@ -132,9 +132,14 @@ function matchQuote(text: string, pattern: RegExp): string | null
  */
 function isNegated(text: string, index: number): boolean
 {
-  const window = text.slice(Math.max(0, index - 40), index).toLowerCase();
-  const sentence = window.split(/[.!?\n]/).pop() ?? window;
-  return /\b(never|not|don't|do not|won't|will not|will never)\b/.test(sentence);
+  const before = text.slice(0, index);
+  const sentence = before.split(/[.!?\n]/).pop() ?? before;
+  if (/\b(never ask|will never|do not ask|don't ask|won't ask)\b/i.test(sentence))
+  {
+    return true;
+  }
+  const window = before.slice(-28).toLowerCase();
+  return /\b(never|not|don't|do not|won't|will not|will never)(?:\s+\w+){0,3}\s*$/.test(window);
 }
 
 /**

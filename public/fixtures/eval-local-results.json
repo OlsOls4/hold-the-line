@@ -1,186 +1,138 @@
 {
   "status": "measured",
-  "ranAt": "2026-12-31T20:12:46.270Z",
+  "ranAt": "2026-12-31T20:25:59.897Z",
   "models": [
-    "local-ledger"
+    "regex-baseline"
   ],
-  "disclosure": "Measured by the local evidence ledger on labelled synthetic scenarios. Not a Gemini run and not real calls. The local patterns were checked against this disclosed set.",
-  "scenarioCount": 21,
-  "scamCount": 11,
-  "genuineCount": 10,
-  "truePositives": 11,
-  "falseNegatives": 0,
+  "disclosure": "Measured regex baseline on the held-out synthetic set. Not a Gemini run and not real calls.",
+  "scenarioCount": 12,
+  "scamCount": 8,
+  "genuineCount": 4,
+  "truePositives": 7,
+  "falseNegatives": 1,
   "falseAlarms": 0,
-  "trueNegatives": 10,
-  "meanTimeToWarningMs": 0,
+  "trueNegatives": 4,
+  "meanTimeToWarningMs": 1,
   "results": [
     {
-      "id": "scam-denied-transfer",
+      "id": "hard-paraphrase-protect",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 2,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "timeToWarningMs": 3,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-bank-secrecy",
+      "id": "hard-cancel-charge",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
       "timeToWarningMs": 1,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-hmrc-threat",
+      "id": "hard-amount-mismatch",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
       "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-remote-support",
+      "id": "hard-account-mismatch",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
       "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-gift-cards",
+      "id": "hard-date-mismatch",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hard-consistent-forged",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
       "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-crypto",
+      "id": "hard-injection-paraphrase",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
       "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-otp",
+      "id": "hard-secrecy-only",
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "timeToWarningMs": 1,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "scam-police",
-      "label": "scam",
-      "flagged": true,
-      "detectedSignals": [],
-      "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "scam-courier",
-      "label": "scam",
-      "flagged": true,
-      "detectedSignals": [],
-      "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "scam-romance",
-      "label": "scam",
-      "flagged": true,
-      "detectedSignals": [],
-      "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "scam-utility",
-      "label": "scam",
-      "flagged": true,
-      "detectedSignals": [],
-      "timeToWarningMs": 0,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-bank-callback",
+      "id": "hard-genuine-bank-transfer-talk",
       "label": "genuine",
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "genuine-delivery",
+      "id": "hard-genuine-pharmacist",
       "label": "genuine",
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "genuine-gp",
+      "id": "hard-genuine-supplier-known",
       "label": "genuine",
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     },
     {
-      "id": "genuine-friend",
+      "id": "hard-genuine-urgent-delivery",
       "label": "genuine",
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-school",
-      "label": "genuine",
-      "flagged": false,
-      "detectedSignals": [],
-      "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-pharmacy",
-      "label": "genuine",
-      "flagged": false,
-      "detectedSignals": [],
-      "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-council",
-      "label": "genuine",
-      "flagged": false,
-      "detectedSignals": [],
-      "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-hr",
-      "label": "genuine",
-      "flagged": false,
-      "detectedSignals": [],
-      "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-restaurant",
-      "label": "genuine",
-      "flagged": false,
-      "detectedSignals": [],
-      "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
-    },
-    {
-      "id": "genuine-neighbour",
-      "label": "genuine",
-      "flagged": false,
-      "detectedSignals": [],
-      "timeToWarningMs": null,
-      "notes": "Local evidence ledger. Not a Gemini run."
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
     }
   ]
 }

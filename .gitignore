@@ -8,3 +8,8 @@ dist/
 coverage/
 .vite/
 public/__cursor/assets/
+data/
+.pglite/
+test-results/
+playwright-report/
+
