@@ -196,6 +196,7 @@ async function ensureLastLook(page: Page): Promise<void>
   {
     return;
   }
+  await page.locator("#open-judges").click();
   await page.locator("#open-challenge").click();
   await page.locator("#preset-conflict").click();
   await page.locator("#run-challenge").click();

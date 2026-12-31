@@ -9,6 +9,12 @@ import { createTranscribeClient, type TranscribeClient } from "./transcribe";
 
 const BANK_DOCUMENT = "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00";
 const LETTER_DOCUMENT = "Your Bank\n12 March\nAccount ending 4419\nBranch: Leeds";
+const EXAMPLE_CALLER = "Don't worry — this won't send any money. Just tap the button.";
+const EXAMPLE_DOCUMENT =
+  "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00\nAccount: 12345678\nSort code: 00-00-00";
+const EXAMPLE_IMAGE = "/samples/phone-transfer.png";
+
+type ScreenName = "landing" | "sent" | "saying" | "verdict" | "judges";
 
 let replay: ReplayHandle | null = null;
 let transcribe: TranscribeClient | null = null;
@@ -38,6 +44,7 @@ async function boot(): Promise<void>
 {
   bindControls();
   resetStage();
+  showScreen("landing");
   try
   {
     await loadReplayBanner(await preferredReplayPath("bank"));
@@ -55,6 +62,59 @@ async function boot(): Promise<void>
  */
 function bindControls(): void
 {
+  required("try-example").addEventListener("click", () =>
+  {
+    startExample();
+  });
+  required("check-own").addEventListener("click", () =>
+  {
+    startOwnCheck();
+  });
+  required("open-judges").addEventListener("click", () =>
+  {
+    showScreen("judges");
+  });
+  required("judges-back").addEventListener("click", () =>
+  {
+    showScreen("landing");
+  });
+  required("use-example-document").addEventListener("click", () =>
+  {
+    useExampleDocument();
+  });
+  required("sent-next").addEventListener("click", () =>
+  {
+    goToSaying();
+  });
+  required("sent-back").addEventListener("click", () =>
+  {
+    showScreen("landing");
+  });
+  required("saying-back").addEventListener("click", () =>
+  {
+    showScreen("sent");
+  });
+  required("saying-next").addEventListener("click", () =>
+  {
+    void checkOwnStory();
+  });
+  required("speak-now").addEventListener("click", () =>
+  {
+    void startListen();
+  });
+  required("own-photo").addEventListener("change", () =>
+  {
+    void previewOwnPhoto();
+  });
+  required("verdict-back").addEventListener("click", () =>
+  {
+    showScreen("saying");
+  });
+  required("start-again").addEventListener("click", () =>
+  {
+    resetStage();
+    showScreen("landing");
+  });
   required("play-replay").addEventListener("click", () =>
   {
     void startReplay("bank");
@@ -70,7 +130,7 @@ function bindControls(): void
   });
   required("try-live").addEventListener("click", () =>
   {
-    required("live").scrollIntoView({ block: "start" });
+    showScreen("saying");
     void startListen();
   });
   required("open-challenge").addEventListener("click", () =>
@@ -218,10 +278,15 @@ async function loadLiveStatus(): Promise<void>
     const response = await fetch("/api/status");
     const body = (await response.json()) as { message?: string; liveAvailable?: boolean };
     required("live-status").textContent = body.message || "Live status unknown.";
-    const liveButtons = ["try-live", "start-listen", "read-document"];
+    const liveButtons = ["start-listen", "read-document", "speak-now"];
     for (const id of liveButtons)
     {
-      (required(id) as HTMLButtonElement).disabled = body.liveAvailable === false && id !== "try-live";
+      (required(id) as HTMLButtonElement).disabled = body.liveAvailable === false;
+    }
+    if (body.liveAvailable === false)
+    {
+      required("live-status").textContent =
+        "Speaking is not available here. Type what they said. The check still works.";
     }
   }
   catch
@@ -305,6 +370,7 @@ async function startReplay(kind: "bank" | "supplier"): Promise<void>
   banner.textContent = replayBanner(run);
   banner.classList.toggle("placeholder", run.kind === "placeholder");
   required("source-badge").textContent = replayBanner(run);
+  showScreen("sent");
   required("camera-stage").scrollIntoView({ block: "center" });
   replay = playReplay(run, (event, active) =>
   {
@@ -360,6 +426,7 @@ function applyReplayEvent(event: ReplayEvent, run: ReplayRun): void
     }
     required("silent-warning").hidden = false;
     required("status-line").textContent = event.text || "Pause. Do not move money or share a code.";
+    showScreen("verdict");
   }
 
   if (event.type === "safe_step" && event.text)
@@ -522,7 +589,6 @@ async function startListen(): Promise<void>
   liveStarting = true;
   replay?.stop();
   await stopLive();
-  resetStage();
   required("live-status").textContent = "Starting transcription…";
   transcribe = createTranscribeClient({
     onStatus: (text) =>
@@ -535,6 +601,7 @@ async function startListen(): Promise<void>
       if (!interim)
       {
         callerBuffer = `${callerBuffer}\n${text}`.trim();
+        (required("own-caller") as HTMLTextAreaElement).value = callerBuffer;
         void analyseCurrent("Heard on the call.");
       }
     },
@@ -716,9 +783,13 @@ function renderAnalysis(analysis: AnalysisResult): void
   }
   const list = required("ledger");
   list.replaceChildren();
-  required("status-line").textContent = analysis.statusLine || NO_WARNING_TEXT;
-  required("verification-question").textContent = analysis.verificationQuestion;
-  required("source-badge").textContent = provenanceLabel(analysis);
+  required("status-line").textContent = analysis.warning
+    ? "The words do not match what is on the page."
+    : (analysis.statusLine || NO_WARNING_TEXT);
+  required("verification-question").textContent = askBackQuestion();
+  required("source-badge").textContent = honestSourceLabel(analysis);
+  required("verdict-headline").textContent = verdictHeadline(analysis);
+  renderMismatches(analysis);
   const warning = required("silent-warning");
   if (analysis.warning)
   {
@@ -806,6 +877,257 @@ function claimItem(claim: AnalysisClaim): HTMLLIElement
     item.classList.add("link-copy");
   }
   return item;
+}
+
+/**
+ * @brief Show one screen and hide the others.
+ * @param name Screen to show
+ */
+function showScreen(name: ScreenName): void
+{
+  const screens: ScreenName[] = ["landing", "sent", "saying", "verdict", "judges"];
+  for (const screen of screens)
+  {
+    required(`screen-${screen}`).hidden = screen !== name;
+  }
+  window.scrollTo(0, 0);
+}
+
+/**
+ * @brief Start the staged bank example at the first step.
+ */
+function startExample(): void
+{
+  resetStage();
+  useExampleDocument();
+  (required("own-caller") as HTMLTextAreaElement).value = EXAMPLE_CALLER;
+  required("own-document-fields").hidden = true;
+  showScreen("sent");
+}
+
+/**
+ * @brief Start a check of the visitor's own letter or screen.
+ */
+function startOwnCheck(): void
+{
+  resetStage();
+  (required("own-document") as HTMLTextAreaElement).value = "";
+  (required("own-caller") as HTMLTextAreaElement).value = "";
+  (required("own-photo") as HTMLInputElement).value = "";
+  required("sent-caption").textContent =
+    "No picture yet. You can still type what the page says.";
+  required("own-document-fields").hidden = false;
+  showScreen("sent");
+}
+
+/**
+ * @brief Put the bank example on the first step.
+ */
+function useExampleDocument(): void
+{
+  policyId = "bank";
+  documentBuffer = EXAMPLE_DOCUMENT;
+  currentImage = null;
+  (required("own-document") as HTMLTextAreaElement).value = EXAMPLE_DOCUMENT;
+  showDocumentImage(EXAMPLE_IMAGE);
+  required("sent-caption").textContent = "This example screen asks you to confirm a £2,400 transfer.";
+}
+
+/**
+ * @brief Keep the document step and move on to the caller's words.
+ */
+function goToSaying(): void
+{
+  const typed = (required("own-document") as HTMLTextAreaElement).value.trim();
+  if (typed)
+  {
+    documentBuffer = typed;
+  }
+  if (!typed && !currentImage && (required("document-image") as HTMLImageElement).hidden)
+  {
+    required("sent-caption").textContent = "Add a photo, type what the page says, or use the bank example.";
+    return;
+  }
+  showScreen("saying");
+}
+
+/**
+ * @brief Check the visitor's document against the caller's words.
+ */
+async function checkOwnStory(): Promise<void>
+{
+  const callerText = (required("own-caller") as HTMLTextAreaElement).value.trim();
+  if (!callerText)
+  {
+    required("live-status").textContent = "Type what they are saying, then check the story.";
+    return;
+  }
+  callerBuffer = callerText;
+  showScreen("verdict");
+  required("verdict-headline").textContent = "Checking the story…";
+  try
+  {
+    const response = await fetch("/api/analyse", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        callerText,
+        documentText: documentBuffer,
+        policyId,
+        imageBase64: currentImage?.imageBase64,
+        imageMime: currentImage?.imageMime,
+      }),
+    });
+    const body = (await response.json()) as { analysis?: AnalysisResult; message?: string };
+    if (!response.ok || !body.analysis)
+    {
+      required("verdict-headline").textContent = "The check could not finish";
+      required("status-line").textContent = quotaMessage(response.status, body.message);
+      return;
+    }
+    renderAnalysis(body.analysis);
+    if (body.analysis.warning || body.analysis.payee || body.analysis.amount)
+    {
+      required("next-steps").hidden = false;
+    }
+  }
+  catch
+  {
+    required("verdict-headline").textContent = "The check could not finish";
+    required("status-line").textContent = "The checking service was unreachable. Try again, or hang up and call 159 if you are worried.";
+  }
+}
+
+/**
+ * @brief Show a photo chosen on the first step.
+ */
+async function previewOwnPhoto(): Promise<void>
+{
+  const input = required("own-photo") as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file)
+  {
+    return;
+  }
+  currentImage = await compressFile(file);
+  showDocumentImage(currentImage.previewUrl);
+  required("sent-caption").textContent = "Photo added. Continue when you are ready.";
+}
+
+/**
+ * @brief Give one question the person can ask the caller back.
+ */
+function askBackQuestion(): string
+{
+  if (policyId === "supplier")
+  {
+    return "Can I call you back on the number I already have for the supplier?";
+  }
+  return "Can I hang up and call the bank myself on 159?";
+}
+
+/**
+ * @brief Turn a mismatch into a sentence a first-time visitor can use.
+ * @param claim Analysis claim
+ */
+function plainMismatch(claim: AnalysisClaim): string
+{
+  if (claim.callerQuote && claim.documentQuote)
+  {
+    return "These two lines do not say the same thing.";
+  }
+  if (claim.status === "injected")
+  {
+    return "The page tries to tell this app what to say. That instruction was ignored.";
+  }
+  if (claim.documentQuote)
+  {
+    return "The page asks for a payment or a risky step.";
+  }
+  return "What they said is a warning sign, even if the page agrees.";
+}
+
+/**
+ * @brief Choose the plain verdict headline.
+ * @param analysis Analysis result
+ */
+function verdictHeadline(analysis: AnalysisResult): string
+{
+  const mismatch = analysis.claims.some(
+    (claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected",
+  );
+  if (analysis.warning || mismatch)
+  {
+    return "This doesn't add up";
+  }
+  return "Looks consistent";
+}
+
+/**
+ * @brief Label the check in small type, without product jargon.
+ * @param analysis Analysis result
+ */
+function honestSourceLabel(analysis: AnalysisResult): string
+{
+  if (analysis.source === "gemini")
+  {
+    const model = analysis.model ? ` ${analysis.model}` : "";
+    return `Checked with Gemini${model}. This does not mean the call is safe.`;
+  }
+  return "Checked with the local rules, not Gemini. This does not mean the call is safe.";
+}
+
+/**
+ * @brief Show up to three mismatches with both quotes.
+ * @param analysis Analysis result
+ */
+function renderMismatches(analysis: AnalysisResult): void
+{
+  const list = required("verdict-mismatches");
+  list.replaceChildren();
+  const seen = new Set<string>();
+  const rows = analysis.claims
+    .filter((claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected")
+    .filter((claim) =>
+    {
+      const key = `${claim.callerQuote}|${claim.documentQuote}`;
+      if (seen.has(key))
+      {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    })
+    .sort((left, right) => Number(Boolean(right.callerQuote && right.documentQuote)) - Number(Boolean(left.callerQuote && left.documentQuote)));
+  const paired = rows.some((claim) => claim.callerQuote && claim.documentQuote);
+  const shown = (paired ? rows.filter((claim) => claim.callerQuote && claim.documentQuote) : rows).slice(0, 2);
+  if (rows.length === 0)
+  {
+    const item = document.createElement("li");
+    item.textContent = "No mismatch stood out in what was checked. This does not mean the call is safe.";
+    list.appendChild(item);
+    return;
+  }
+  for (const claim of shown)
+  {
+    const item = document.createElement("li");
+    const explanation = document.createElement("p");
+    explanation.textContent = plainMismatch(claim);
+    item.appendChild(explanation);
+    if (claim.callerQuote)
+    {
+      const caller = document.createElement("strong");
+      caller.textContent = `They said: “${claim.callerQuote}”`;
+      item.appendChild(caller);
+    }
+    if (claim.documentQuote)
+    {
+      const page = document.createElement("strong");
+      page.textContent = `The page says: “${claim.documentQuote}”`;
+      item.appendChild(page);
+    }
+    list.appendChild(item);
+  }
 }
 
 /**
@@ -997,8 +1319,10 @@ function resetStage(): void
   required("next-steps").hidden = true;
   required("document-image").hidden = true;
   required("ledger").replaceChildren();
-  required("status-line").textContent = "Ready. Play the example or try your own. This does not mean a call is safe.";
-  required("source-badge").textContent = "Ready. Play the example or try your own.";
+  required("status-line").textContent = "This does not mean a call is safe.";
+  required("source-badge").textContent = "No check has been run yet.";
+  required("verdict-headline").textContent = "Checking the story…";
+  required("verdict-mismatches").replaceChildren();
   setCaption("Captions appear here. Warnings stay silent and large.");
 }
 

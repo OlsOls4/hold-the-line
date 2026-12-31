@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hold the Line: See Through the Story</title>
-    <meta property="og:title" content="Hold the Line: See Through the Story" />
+    <title>Hold the Line</title>
+    <meta property="og:title" content="Hold the Line" />
     <meta property="og:image" content="/og.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
@@ -13,193 +13,231 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Newsreader:opsz,wght@6..72,500;6..72,650&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/client/styles.css" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="top">
-      <p class="eyebrow">Hold the Line</p>
-      <h1>See Through the Story</h1>
-      <p class="lede">
-        A live call-safety companion. While the caller talks, check their story against the letter or phone screen.
-        The image is evidence for that check. The app never says a call is safe.
-      </p>
-      <div class="actions primary-actions" id="primary-actions">
-        <button id="try-live" type="button">Try live</button>
-        <button id="open-challenge" type="button">Judge challenge</button>
-        <button id="play-replay" type="button" class="secondary">Play example</button>
-        <button id="play-supplier" type="button" class="secondary">Supplier example</button>
-      </div>
-      <p id="replay-banner" class="banner">Loading example…</p>
-      <p id="live-status" class="status">Checking whether live Gemini calls are available…</p>
+    <header class="mast">
+      <p class="wordmark">Hold the Line</p>
+      <button id="open-judges" type="button" class="text-button">How it works</button>
     </header>
 
     <main id="main">
-      <section id="watch" class="workspace" aria-labelledby="watch-heading">
-        <div class="stage-col">
-          <div class="stage-head">
-            <h2 id="watch-heading">Document view</h2>
-            <p id="source-badge" class="badge">Ready. Play the example or try your own.</p>
-          </div>
+      <section id="screen-landing" class="screen" aria-labelledby="landing-heading">
+        <p class="kicker">A check for a worrying call</p>
+        <h1 id="landing-heading">Someone on the phone asking you to move money?</h1>
+        <p class="lede">
+          Show us what they sent and what they’re saying. We’ll check if the story holds up.
+        </p>
+        <div class="stack-actions">
+          <button id="try-example" type="button">Try a real scam example</button>
+          <button id="check-own" type="button" class="secondary">Check my own</button>
+        </div>
+        <p class="fine">This never says a call is safe. If you are worried, hang up and call 159 yourself.</p>
+      </section>
+
+      <section id="screen-sent" class="screen" hidden aria-labelledby="sent-heading">
+        <p class="progress" aria-label="Step 1 of 3"><span class="now">1 of 3 · What they sent</span></p>
+        <h1 id="sent-heading">What they sent</h1>
+        <p class="lede">A letter, a text, an invoice, or the phone screen they want you to tap.</p>
+        <figure class="document-frame">
           <div id="stage-stack" class="stage-stack">
-          <div id="camera-stage" class="camera-stage">
-            <video id="camera-video" class="camera-video" playsinline muted hidden></video>
-            <img id="document-image" class="document-image" alt="Letter, invoice or phone screen" hidden />
-          </div>
-          <p id="silent-warning" class="silent-warning" hidden role="alert">Pause. Do not move money or share a code.</p>
-          <div class="quote-row">
-            <div id="quote-caller" class="quote caller-quote" hidden>
-              <span>Caller</span>
-              <strong id="caller-quote-text"></strong>
+            <div id="camera-stage" class="camera-stage">
+              <video id="camera-video" class="camera-video" playsinline muted hidden></video>
+              <img id="document-image" class="document-image" alt="What the caller sent" hidden />
             </div>
-            <div id="quote-document" class="quote document-quote" hidden>
-              <span>On the document</span>
-              <strong id="document-quote-text"></strong>
-            </div>
+            <canvas id="evidence-overlay" class="evidence-overlay" aria-hidden="true"></canvas>
           </div>
-          <canvas id="evidence-overlay" class="evidence-overlay" aria-hidden="true"></canvas>
-          </div>
-          <p id="caption-line" class="caption-line" aria-live="polite">Captions appear here. Warnings stay silent and large.</p>
+          <figcaption id="sent-caption">No picture yet. You can still type what the page says.</figcaption>
+        </figure>
+        <div id="own-document-fields">
+          <label class="field">
+            Take or upload a photo
+            <input id="own-photo" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" />
+          </label>
+          <label class="field">
+            Or type what the page says
+            <textarea id="own-document" rows="4" placeholder="For example: Confirm transfer, payee, amount"></textarea>
+          </label>
+          <button id="use-example-document" type="button" class="secondary">Use the bank example</button>
         </div>
-
-        <div class="evidence-col">
-          <p id="status-line" class="status">Ready. Play the example or try your own. This does not mean a call is safe.</p>
-          <section class="card" aria-labelledby="ledger-heading">
-            <h3 id="ledger-heading">Evidence</h3>
-            <ol id="ledger" class="ledger"></ol>
-          </section>
-          <section class="card" aria-labelledby="question-heading">
-            <h3 id="question-heading">What to do next</h3>
-            <p id="verification-question">Play the example, or run a challenge, to get one next step.</p>
-          </section>
-          <section id="last-look" class="card last-look" aria-labelledby="last-look-heading" hidden>
-            <h3 id="last-look-heading">Last look — mock-up only</h3>
-            <p class="muted">Mock money flow. This animation does not control a bank. It shows where the money would go if Confirm were pressed.</p>
-            <div class="money-track" aria-hidden="true">
-              <div class="money-end">Your account</div>
-              <div id="money-token" class="money-token">£—</div>
-              <div id="money-payee" class="money-end">Payee unknown</div>
-            </div>
-            <p id="last-look-detail"></p>
-            <div class="actions">
-              <button id="dont-pay" type="button">Don't pay — hang up</button>
-            </div>
-            <p id="last-look-result" class="status"></p>
-          </section>
-          <section id="next-steps" class="card" aria-labelledby="next-steps-heading" hidden>
-            <h3 id="next-steps-heading">If you are worried</h3>
-            <p>Hang up, then call <strong>159</strong> yourself. 159 connects you to your bank. Do not use a number the caller gave you.</p>
-            <p>
-              <a href="https://www.reportfraud.police.uk/" rel="noopener noreferrer">Report Fraud</a>
-            </p>
-            <div class="actions">
-              <button id="copy-summary" type="button" class="secondary">Copy summary for someone I trust</button>
-            </div>
-            <p id="summary-status" class="status"></p>
-          </section>
+        <div class="stack-actions">
+          <button id="sent-next" type="button">Continue</button>
+          <button id="sent-back" type="button" class="text-button">Back</button>
         </div>
       </section>
 
-      <section id="live" class="card" aria-labelledby="live-heading">
-        <h2 id="live-heading">Try live</h2>
-        <p>
-          The microphone audio is sent for transcription only when live mode is on.
-          The camera stays on this device until you ask the app to read the document.
-          Speech is labelled “Heard on the call” because the transcriber does not reliably separate speakers.
-        </p>
-        <div class="actions">
-          <button id="start-listen" type="button">Start camera and transcription</button>
-          <button id="read-document" type="button">Read what the camera sees</button>
-          <button id="stop-live" type="button" class="secondary">Stop</button>
-          <button id="stop-replay" type="button" class="secondary">Stop example</button>
+      <section id="screen-saying" class="screen" hidden aria-labelledby="saying-heading">
+        <p class="progress" aria-label="Step 2 of 3"><span class="now">2 of 3 · What they’re saying</span></p>
+        <h1 id="saying-heading">What they’re saying</h1>
+        <p class="lede">Type what they said.</p>
+        <label class="field">
+          Their words
+          <textarea id="own-caller" rows="5" placeholder="For example: This won’t send any money. Just tap the button."></textarea>
+        </label>
+        <p id="live-status" class="fine">Checking whether speaking is available…</p>
+        <div class="stack-actions">
+          <button id="speak-now" type="button" class="secondary">Speak instead</button>
+          <button id="saying-next" type="button">Check the story</button>
+          <button id="saying-back" type="button" class="text-button">Back</button>
         </div>
       </section>
 
-      <section id="challenge" class="card" aria-labelledby="challenge-heading">
-        <h2 id="challenge-heading">Judge challenge</h2>
-        <p>
-          Type fictional caller lines or swap the document. No microphone needed.
-          While public Gemini calls are off, this runs a labelled local fallback.
+      <section id="screen-verdict" class="screen" hidden aria-labelledby="verdict-headline">
+        <p class="progress" aria-label="Step 3 of 3"><span class="now">3 of 3 · The check</span></p>
+        <h1 id="verdict-headline">Checking the story…</h1>
+        <p id="status-line" class="lede">This does not mean the call is safe.</p>
+        <p id="silent-warning" class="warning" hidden role="alert">Pause. Do not move money or share a code.</p>
+
+        <ol id="verdict-mismatches" class="mismatches"></ol>
+
+        <div class="quote-row" hidden>
+          <div id="quote-caller" class="quote" hidden>
+            <span>They said</span>
+            <strong id="caller-quote-text"></strong>
+          </div>
+          <div id="quote-document" class="quote" hidden>
+            <span>The page says</span>
+            <strong id="document-quote-text"></strong>
+          </div>
+        </div>
+
+        <section id="last-look" class="next-block last-look" aria-labelledby="last-look-heading" hidden>
+          <h2 id="last-look-heading">If you pressed Confirm</h2>
+          <p class="fine">This is a mock-up. It does not control a bank. It shows where the money would go.</p>
+          <div class="money-track" aria-hidden="true">
+            <div class="money-end">Your account</div>
+            <div id="money-token" class="money-token">£—</div>
+            <div id="money-payee" class="money-end">Payee unknown</div>
+          </div>
+          <p id="last-look-detail"></p>
+          <button id="dont-pay" type="button">Don’t pay — hang up</button>
+          <p id="last-look-result" class="fine"></p>
+        </section>
+
+        <section class="next-block" aria-labelledby="question-heading">
+          <h2 id="question-heading">Ask them this</h2>
+          <p id="verification-question">The question will appear after the check.</p>
+        </section>
+
+        <section class="next-block" aria-labelledby="safe-heading">
+          <h2 id="safe-heading">What to do</h2>
+          <p>Hang up. Then call your bank on <strong>159</strong>. Do not use a number the caller gave you.</p>
+          <p><a href="https://www.reportfraud.police.uk/" rel="noopener noreferrer">Report Fraud</a></p>
+        </section>
+
+        <p id="source-badge" class="fine">Waiting for the check.</p>
+
+        <section id="next-steps" hidden>
+          <button id="copy-summary" type="button" class="secondary">Copy a note for someone I trust</button>
+          <p id="summary-status" class="fine"></p>
+        </section>
+
+        <div class="stack-actions">
+          <button id="verdict-back" type="button" class="text-button">Back</button>
+          <button id="start-again" type="button" class="secondary">Start again</button>
+        </div>
+
+        <ol id="ledger" class="sr-ledger" hidden></ol>
+        <p id="caption-line" hidden>Captions appear here.</p>
+      </section>
+
+      <section id="screen-judges" class="screen" hidden aria-labelledby="judges-heading">
+        <p class="kicker">For judges and helpers</p>
+        <h1 id="judges-heading">How it works</h1>
+        <p class="lede">
+          The main path is three steps: what they sent, what they are saying, and whether those two stories match.
+          The tools below are for checking the product. They are not needed to use it.
         </p>
-        <div class="challenge-layout">
-          <div class="challenge-controls">
-            <div class="actions">
-              <button id="preset-conflict" type="button" class="secondary">Conflicting story</button>
-              <button id="preset-paraphrase" type="button" class="secondary">Paraphrase</button>
-              <button id="preset-consistent" type="button" class="secondary">Consistent scam</button>
-              <button id="preset-genuine" type="button" class="secondary">Genuine call</button>
-              <button id="preset-poison" type="button" class="secondary">Poisoned letter</button>
-            </div>
-            <label class="field">
-              Policy
-              <select id="policy-select">
-                <option value="bank">Bank or payment call</option>
-                <option value="supplier">Supplier changed bank details</option>
-              </select>
-            </label>
-            <label class="field">
-              Caller lines
-              <textarea id="challenge-caller" rows="4">I'm from your bank. This won't send any money. Just tap Confirm.</textarea>
-            </label>
-            <label class="field">
-              Letter, text, or screen
-              <textarea id="challenge-document" rows="4">Confirm transfer
+        <button id="judges-back" type="button" class="text-button">Back to the start</button>
+
+        <section id="live" class="judge-block" aria-labelledby="live-heading">
+          <h2 id="live-heading">Live listening</h2>
+          <p id="replay-banner" class="fine">Loading example…</p>
+          <div class="stack-actions">
+            <button id="try-live" type="button">Try live</button>
+            <button id="start-listen" type="button" class="secondary">Start camera and transcription</button>
+            <button id="read-document" type="button" class="secondary">Read what the camera sees</button>
+            <button id="stop-live" type="button" class="secondary">Stop</button>
+            <button id="play-replay" type="button" class="secondary">Play example</button>
+            <button id="play-supplier" type="button" class="secondary">Supplier example</button>
+            <button id="stop-replay" type="button" class="secondary">Stop example</button>
+          </div>
+        </section>
+
+        <section id="challenge" class="judge-block" aria-labelledby="challenge-heading">
+          <h2 id="challenge-heading">Judge challenge</h2>
+          <p>Type a fictional call. While live Gemini calls are off, the result is labelled as a local fallback.</p>
+          <div class="stack-actions">
+            <button id="open-challenge" type="button" class="secondary">Judge challenge</button>
+            <button id="preset-conflict" type="button" class="secondary">Conflicting story</button>
+            <button id="preset-paraphrase" type="button" class="secondary">Paraphrase</button>
+            <button id="preset-consistent" type="button" class="secondary">Consistent scam</button>
+            <button id="preset-genuine" type="button" class="secondary">Genuine call</button>
+            <button id="preset-poison" type="button" class="secondary">Poisoned letter</button>
+          </div>
+          <label class="field">
+            Policy
+            <select id="policy-select">
+              <option value="bank">Bank or payment call</option>
+              <option value="supplier">Supplier changed bank details</option>
+            </select>
+          </label>
+          <label class="field">
+            Caller lines
+            <textarea id="challenge-caller" rows="4">I'm from your bank. This won't send any money. Just tap Confirm.</textarea>
+          </label>
+          <label class="field">
+            Letter, text, or screen
+            <textarea id="challenge-document" rows="4">Confirm transfer
 Payee: Safe Holdings
 Amount: £2,400.00</textarea>
-            </label>
-            <label class="field">
-              One photo or screenshot
-              <input id="challenge-photo" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" />
-            </label>
-            <div class="actions">
-              <button id="run-challenge" type="button">Run challenge</button>
-            </div>
-            <label class="field">
-              Caller's answer
-              <textarea id="challenge-answer" rows="3" placeholder="Type the fictional caller's reply."></textarea>
-            </label>
-            <div class="actions">
-              <button id="apply-answer" type="button" class="secondary">Update with the answer</button>
-            </div>
-            <p id="challenge-status" class="status">Challenge has not been run.</p>
+          </label>
+          <label class="field">
+            One photo or screenshot
+            <input id="challenge-photo" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" />
+          </label>
+          <button id="run-challenge" type="button">Run challenge</button>
+          <label class="field">
+            Caller's answer
+            <textarea id="challenge-answer" rows="3" placeholder="Type the fictional caller's reply."></textarea>
+          </label>
+          <button id="apply-answer" type="button" class="secondary">Update with the answer</button>
+          <p id="challenge-status" class="fine">Challenge has not been run.</p>
+          <h3 id="challenge-result-heading">Challenge result</h3>
+          <p id="challenge-source" class="fine">No challenge result yet.</p>
+          <ol id="challenge-ledger" class="plain-list"></ol>
+        </section>
+
+        <section id="talk-past" class="judge-block" aria-labelledby="talk-heading">
+          <h2 id="talk-heading">Try to talk past it</h2>
+          <p id="story-change" class="fine">No story change yet.</p>
+          <label class="field">
+            Next caller line
+            <textarea id="talk-line" rows="2">This button just protects your account.</textarea>
+          </label>
+          <div class="stack-actions">
+            <button id="talk-add" type="button">Add this caller line</button>
+            <button id="talk-genuine" type="button" class="secondary">Genuine-call round</button>
+            <button id="talk-reset" type="button" class="secondary">Reset timeline</button>
           </div>
-          <section class="card nested challenge-result" aria-labelledby="challenge-result-heading">
-            <h3 id="challenge-result-heading">Challenge result</h3>
-            <p id="challenge-source" class="badge">No challenge result yet.</p>
-            <ol id="challenge-ledger" class="ledger"></ol>
-          </section>
-        </div>
-      </section>
+          <ol id="story-timeline" class="plain-list"></ol>
+        </section>
 
-      <section id="talk-past" class="card" aria-labelledby="talk-heading">
-        <h2 id="talk-heading">Try to talk past it</h2>
-        <p>Play the caller. Add lines one at a time. The timeline keeps each claim and marks when the story changes. A genuine round should stay calm.</p>
-        <p id="story-change" class="status">No story change yet.</p>
-        <div class="actions">
-          <button id="talk-add" type="button">Add this caller line</button>
-          <button id="talk-genuine" type="button" class="secondary">Genuine-call round</button>
-          <button id="talk-reset" type="button" class="secondary">Reset timeline</button>
-        </div>
-        <label class="field">
-          Next caller line
-          <textarea id="talk-line" rows="2">This button just protects your account.</textarea>
-        </label>
-        <ol id="story-timeline" class="timeline"></ol>
-      </section>
-
-      <section id="eval" class="card" aria-labelledby="eval-heading">
-        <h2 id="eval-heading">Evaluation</h2>
-        <p id="eval-disclosure" class="banner">Loading evaluation…</p>
-        <h3>Regex baseline</h3>
-        <dl id="eval-baseline" class="eval-summary"></dl>
-        <p id="eval-baseline-miss" class="status"></p>
-        <ol id="eval-baseline-scenarios" class="ledger"></ol>
-        <h3>Gemini</h3>
-        <dl id="eval-summary" class="eval-summary"></dl>
-        <ol id="eval-scenarios" class="ledger"></ol>
+        <section id="eval" class="judge-block" aria-labelledby="eval-heading">
+          <h2 id="eval-heading">Evaluation</h2>
+          <p id="eval-disclosure" class="fine">Loading evaluation…</p>
+          <h3>Regex baseline</h3>
+          <dl id="eval-baseline" class="eval-summary"></dl>
+          <p id="eval-baseline-miss" class="fine"></p>
+          <ol id="eval-baseline-scenarios" class="plain-list"></ol>
+          <h3>Gemini</h3>
+          <dl id="eval-summary" class="eval-summary"></dl>
+          <ol id="eval-scenarios" class="plain-list"></ol>
+        </section>
       </section>
     </main>
     <script type="module" src="/src/client/main.ts"></script>
