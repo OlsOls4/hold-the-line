@@ -46,6 +46,10 @@ async function boot(): Promise<void>
   {
     void runChallenge();
   });
+  required("apply-answer").addEventListener("click", () =>
+  {
+    void applyCallerAnswer();
+  });
   required("challenge-photo").addEventListener("change", () =>
   {
     void previewPhoto();
@@ -230,7 +234,12 @@ async function runChallenge(): Promise<void>
     const response = await fetch("/api/challenge", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ callerText, documentText, policyId }),
+      body: JSON.stringify({
+        callerText,
+        documentText,
+        policyId,
+        ...(await readChallengePhoto()),
+      }),
     });
     const body = (await response.json()) as {
       ledger?: LedgerResult;
@@ -240,6 +249,10 @@ async function runChallenge(): Promise<void>
     const ledger = body.ledger ?? buildLedger(callerText, documentText, policyId);
     renderLedger(ledger);
     required("challenge-status").textContent = body.message || "Challenge finished.";
+    if (ledger.warning)
+    {
+      showPaymentCard();
+    }
     const conflict = ledger.entries.find((entry) => entry.kind === "conflict");
     if (conflict)
     {
@@ -257,6 +270,46 @@ async function runChallenge(): Promise<void>
     required("challenge-status").textContent =
       "The server was unreachable. Ran the local evidence check in the browser.";
   }
+}
+
+/**
+ * @brief Append the caller's answer and rebuild the ledger.
+ */
+async function applyCallerAnswer(): Promise<void>
+{
+  const answer = (required("challenge-answer") as HTMLTextAreaElement).value.trim();
+  if (!answer)
+  {
+    required("challenge-status").textContent = "Type the caller's answer first.";
+    return;
+  }
+  const callerField = required("challenge-caller") as HTMLTextAreaElement;
+  callerField.value = `${callerField.value.trim()}\n${answer}`.trim();
+  await runChallenge();
+}
+
+/**
+ * @brief Read the optional challenge photo as base64.
+ */
+async function readChallengePhoto(): Promise<{ imageBase64?: string; imageMime?: string }>
+{
+  const input = required("challenge-photo") as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file)
+  {
+    return {};
+  }
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (const byte of bytes)
+  {
+    binary += String.fromCharCode(byte);
+  }
+  return {
+    imageBase64: btoa(binary),
+    imageMime: file.type === "image/png" ? "image/png" : "image/jpeg",
+  };
 }
 
 /**

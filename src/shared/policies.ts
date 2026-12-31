@@ -23,7 +23,8 @@ export const POLICIES: Record<PolicyId, Policy> = {
       { id: "remote", pattern: /\b(anydesk|teamviewer|remote access|share (your )?screen)\b/i, label: "Asks for remote access" },
       { id: "deny_payment", pattern: /\bthis won'?t send any money\b/i, label: "Denies that a payment is being sent" },
       { id: "gift_crypto", pattern: /\b(gift cards?|bitcoin|crypto)\b/i, label: "Asks for gift cards or crypto" },
-      { id: "threat", pattern: /\b(warrant|arrest|cut off|police will attend)\b/i, label: "Uses a threat of arrest or cut-off" },
+      { id: "threat", pattern: /\b(warrant|arrest|cut off|police will attend|lose the money)\b/i, label: "Uses a threat of arrest, cut-off, or lost money" },
+      { id: "block_callback", pattern: /\b(don'?t hang up|do not hang up|if you call anyone|don'?t call (anyone|the bank|159))\b/i, label: "Pressures you not to hang up or check independently" },
     ],
   },
   supplier: {

@@ -49,6 +49,20 @@ describe("evidence ledger", () =>
     expect(result.safeClaim).toBe(false);
   });
 
+  it("updates the ledger when the caller refuses an independent callback", () =>
+  {
+    const before = buildLedger(
+      "This won't send any money.",
+      "Confirm transfer",
+    );
+    const after = buildLedger(
+      "This won't send any money.\nNo, don't hang up. If you call anyone else you will lose the money.",
+      "Confirm transfer",
+    );
+    expect(after.entries.length).toBeGreaterThan(before.entries.length);
+    expect(after.entries.some((entry) => /hang up|lose the money/i.test(entry.callerQuote))).toBe(true);
+  });
+
   it("uses the supplier policy for changed bank details", () =>
   {
     const result = buildLedger(

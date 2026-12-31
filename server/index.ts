@@ -465,9 +465,16 @@ async function handleChallenge(req: IncomingMessage, res: ServerResponse): Promi
   const callerText = typeof body.callerText === "string" ? body.callerText : "";
   const documentText = typeof body.documentText === "string" ? body.documentText : "";
   const policyId = typeof body.policyId === "string" ? body.policyId : "bank";
+  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : undefined;
+  const imageMime = typeof body.imageMime === "string" ? body.imageMime : undefined;
   if (callerText.length > MAX_DOCUMENT_CHARS || documentText.length > MAX_DOCUMENT_CHARS)
   {
     sendJson(res, 400, { error: "Challenge text is too long." });
+    return;
+  }
+  if (imageBase64 && imageBase64.length > MAX_IMAGE_BYTES)
+  {
+    sendJson(res, 400, { error: "Image is too large." });
     return;
   }
 
@@ -498,7 +505,7 @@ async function handleChallenge(req: IncomingMessage, res: ServerResponse): Promi
 
   try
   {
-    const extraction = await extractDocument(key, documentText);
+    const extraction = await extractDocument(key, documentText, imageBase64, imageMime);
     const combinedDocument = extraction.rawText || documentText;
     const geminiLedger = buildLedger(callerText, combinedDocument, policyId);
     sendJson(res, 200, {
