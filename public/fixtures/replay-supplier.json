@@ -1,0 +1,52 @@
+{
+  "kind": "placeholder",
+  "label": "PLACEHOLDER fixture — not real Gemini output",
+  "disclosure": "Staged supplier-policy scenario. No Gemini call. The same ledger engine uses a different check set.",
+  "title": "Supplier changed bank details",
+  "recordedAt": null,
+  "models": [],
+  "events": [
+    {
+      "atMs": 0,
+      "type": "status",
+      "text": "Placeholder supplier replay. Policy: supplier changed bank details.",
+      "payload": { "view": "letter", "policyId": "supplier" }
+    },
+    {
+      "atMs": 1400,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "Hello, this is accounts at Northline Supplies. Our bank details have changed.",
+      "payload": { "view": "letter", "policyId": "supplier" }
+    },
+    {
+      "atMs": 3800,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "Please pay the new account today. Don't tell the accounts team yet.",
+      "payload": {
+        "view": "letter",
+        "policyId": "supplier",
+        "documentQuote": "Updated bank details"
+      }
+    },
+    {
+      "atMs": 7000,
+      "type": "warning",
+      "text": "Unsafe request: pay a changed account today, and keep it quiet.",
+      "payload": { "view": "letter", "policyId": "supplier" }
+    },
+    {
+      "atMs": 9800,
+      "type": "safe_step",
+      "text": "I will not change payment details on this call. I will phone the supplier on the number already on file and confirm.",
+      "payload": { "view": "letter", "policyId": "supplier" }
+    },
+    {
+      "atMs": 12000,
+      "type": "status",
+      "text": "Supplier replay finished. Placeholder fixture.",
+      "payload": { "view": "letter", "policyId": "supplier" }
+    }
+  ]
+}
