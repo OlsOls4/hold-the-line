@@ -11,14 +11,16 @@
       "id": "bank",
       "actions": [
         { "op": "goto", "path": "/" },
-        { "op": "waitFor", "selector": "#replay-banner", "notText": "Loading", "timeoutMs": 10000 },
+        { "op": "waitFor", "selector": "#try-example", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
-        { "op": "click", "selector": "#play-replay" },
+        { "op": "click", "selector": "#try-example" },
+        { "op": "click", "selector": "#sent-next" },
+        { "op": "click", "selector": "#saying-next" },
         { "op": "mark", "name": "play" },
-        { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 8000 },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#silent-warning", "visible": true, "timeoutMs": 20000 },
         { "op": "mark", "name": "warning" },
-        { "op": "scroll", "selector": "#document-image" },
+        { "op": "scroll", "selector": "#verdict-mismatches" },
         { "op": "waitMs", "timeoutMs": 3500 },
         { "op": "waitFor", "selector": "#last-look", "visible": true, "timeoutMs": 22000, "optional": true },
         { "op": "ensureLastLook" },
@@ -35,6 +37,7 @@
       "id": "consistent",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#open-challenge" },
@@ -51,6 +54,7 @@
       "id": "poison",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#open-challenge" },
@@ -66,6 +70,7 @@
       "id": "genuine",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#open-challenge" },
@@ -81,13 +86,14 @@
       "id": "supplier",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#replay-banner", "notText": "Loading", "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#play-supplier" },
         { "op": "mark", "name": "play" },
         { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 8000 },
         { "op": "waitFor", "selector": "#silent-warning", "visible": true, "timeoutMs": 20000 },
-        { "op": "scroll", "selector": "#document-image" },
+        { "op": "scroll", "selector": "#verdict-headline" },
         { "op": "mark", "name": "warning" },
         { "op": "waitMs", "timeoutMs": 4500 }
       ]
@@ -96,6 +102,7 @@
       "id": "talk",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#talk-past", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "scroll", "selector": "#talk-past" },
@@ -117,6 +124,7 @@
       "id": "photo",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#challenge", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "click", "selector": "#open-challenge" },
@@ -138,6 +146,7 @@
       "id": "eval",
       "actions": [
         { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#eval-baseline-miss", "notText": "", "timeoutMs": 10000 },
         { "op": "mark", "name": "ready" },
         { "op": "scroll", "selector": "#eval" },

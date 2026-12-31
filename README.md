@@ -36,11 +36,10 @@ The cut is driven by `video/shot-list.json` and writes `video/out/demo-draft.mp4
 
 ## What to try
 
-1. **Play example.** The letter image is on screen. When the caller says “this won't send any money”, a highlight lands on **Confirm transfer** on the phone-screen image and a line joins that highlight to the caller quote.
-2. **Judge challenge.** Type fictional caller lines, try a paraphrase, or upload a photo. Results appear beside the challenge controls. While live mode is off, every warning is labelled **local fallback**.
-3. **Try live.** When live mode is on, start the camera, then **Read what the camera sees**. Speech is labelled “Heard on the call”.
-4. **Try to talk past it.** Add caller lines one at a time. The genuine-call round should stay calm.
-5. **Eval.** The page shows the regex baseline and Gemini results separately. Gemini numbers appear only after `npm run eval` has actually measured them.
+1. **Try a real scam example.** Three steps: what they sent, what they are saying, then the check. The example caller says the tap will not send money, while the phone screen says Confirm transfer.
+2. **Check my own.** Add a photo or type what the page says, then type what the caller is saying.
+3. **How it works.** Judge challenge, supplier example, talk-past-it and evaluation live here. While live mode is off, every warning is labelled as a local check, not Gemini.
+4. **Eval.** The judges page shows the regex baseline and Gemini results separately. Gemini numbers appear only after `npm run eval` has actually measured them.
 
 ## Architecture
 
