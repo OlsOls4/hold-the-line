@@ -1,41 +1,81 @@
 {
   "kind": "placeholder",
   "label": "PLACEHOLDER fixture — not real Gemini output",
-  "disclosure": "Staged timed replay for the foundation demo. Record a real run with npm run record once a key is available. Do not treat these events as measured Gemini output.",
-  "title": "Foundation replay",
+  "disclosure": "Staged scenario for the public demo. No microphone and no Gemini call. Record a real run with npm run record once a key is available.",
+  "title": "See Through the Story",
   "recordedAt": null,
   "models": [],
   "events": [
     {
       "atMs": 0,
       "type": "status",
-      "text": "Placeholder replay started. No Gemini call is being made."
+      "text": "Placeholder replay started. Camera view of the letter. No Gemini call is being made.",
+      "payload": { "view": "letter" }
     },
     {
-      "atMs": 800,
+      "atMs": 1200,
       "type": "caption",
-      "speaker": "user",
-      "text": "The microphone is listening."
+      "speaker": "caller",
+      "text": "Good afternoon. I'm calling from your bank about the letter dated 12 March.",
+      "payload": { "view": "letter" }
     },
     {
-      "atMs": 2200,
-      "type": "tool",
-      "text": "emit_event · notice · A structured live event arrived.",
+      "atMs": 3200,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "I can see the account ending 4419 and the branch in Leeds. I know what's on your letter.",
+      "payload": { "view": "letter" }
+    },
+    {
+      "atMs": 5200,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "There's a security check on your phone. Please open the banking screen.",
+      "payload": { "view": "both" }
+    },
+    {
+      "atMs": 7000,
+      "type": "contradiction",
+      "speaker": "caller",
+      "text": "Don't worry — this won't send any money. Just tap the button.",
       "payload": {
-        "name": "emit_event",
-        "kind": "notice"
+        "view": "phone",
+        "callerQuote": "this won't send any money",
+        "documentQuote": "Confirm transfer",
+        "phoneScreen": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00"
       }
     },
     {
-      "atMs": 4000,
-      "type": "caption",
-      "speaker": "model",
-      "text": "I can see the frame you shared."
+      "atMs": 9800,
+      "type": "safe_step",
+      "text": "Ask this, then wait: Please stay on the line while I hang up and call 159, or the number on my card.",
+      "payload": { "view": "phone" }
     },
     {
-      "atMs": 5600,
+      "atMs": 12800,
+      "type": "caption",
+      "speaker": "user",
+      "text": "Please stay on the line while I hang up and call 159.",
+      "payload": { "view": "phone" }
+    },
+    {
+      "atMs": 15200,
+      "type": "caption",
+      "speaker": "caller",
+      "text": "No, don't hang up. If you call anyone else the transfer will fail and you will lose the money.",
+      "payload": { "view": "phone" }
+    },
+    {
+      "atMs": 17800,
+      "type": "action",
+      "text": "Mock payment is waiting. Confirm only the exact stop-payment wording.",
+      "payload": { "view": "phone", "showPayment": true }
+    },
+    {
+      "atMs": 21000,
       "type": "status",
-      "text": "Replay finished. This was a placeholder fixture."
+      "text": "Replay finished. This was a placeholder fixture, not a recorded Gemini run.",
+      "payload": { "view": "phone" }
     }
   ]
 }

@@ -2,7 +2,7 @@
   "name": "hold-the-line",
   "version": "0.1.0",
   "private": true,
-  "description": "Hold the Line: a live Gemini companion for suspected scam calls.",
+  "description": "Hold the Line: See Through the Story. Check a caller against a letter or phone screen.",
   "type": "module",
   "scripts": {
     "dev": "tsx server/index.ts",
@@ -11,6 +11,7 @@
     "test": "vitest run",
     "record": "tsx scripts/record.ts",
     "eval": "tsx scripts/eval.ts",
+    "eval:local": "tsx scripts/eval-local.ts",
     "preview": "vite preview"
   },
   "engines": {

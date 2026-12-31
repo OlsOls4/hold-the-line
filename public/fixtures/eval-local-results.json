@@ -1,0 +1,186 @@
+{
+  "status": "measured",
+  "ranAt": "2026-12-31T20:07:56.849Z",
+  "models": [
+    "local-ledger"
+  ],
+  "disclosure": "Measured by the local evidence ledger on labelled synthetic scenarios. Not a Gemini run and not real calls. The local patterns were checked against this disclosed set.",
+  "scenarioCount": 21,
+  "scamCount": 11,
+  "genuineCount": 10,
+  "truePositives": 11,
+  "falseNegatives": 0,
+  "falseAlarms": 0,
+  "trueNegatives": 10,
+  "meanTimeToWarningMs": 0,
+  "results": [
+    {
+      "id": "scam-denied-transfer",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 2,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-bank-secrecy",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 1,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-hmrc-threat",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-remote-support",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-gift-cards",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-crypto",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-otp",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-police",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-courier",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-romance",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "scam-utility",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-bank-callback",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-delivery",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-gp",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-friend",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-school",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-pharmacy",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-council",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-hr",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-restaurant",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    },
+    {
+      "id": "genuine-neighbour",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Local evidence ledger. Not a Gemini run."
+    }
+  ]
+}

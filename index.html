@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hold the Line</title>
+    <title>Hold the Line: See Through the Story</title>
+    <meta property="og:title" content="Hold the Line: See Through the Story" />
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,40 +21,143 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
-      <p class="eyebrow">Foundation build</p>
-      <h1>Hold the Line</h1>
+      <p class="eyebrow">Hold the Line</p>
+      <h1>See Through the Story</h1>
       <p class="lede">
-        Live Gemini session, timed replay, and tool events. The product concept is still being confirmed.
+        Check what the caller says against what the letter or phone screen shows.
+        Warnings stay on screen. The app never says a call is safe.
       </p>
+      <nav class="nav" aria-label="Main">
+        <a href="#watch">Watch</a>
+        <a href="#challenge">Challenge</a>
+        <a href="#eval">Eval</a>
+      </nav>
     </header>
+
     <main id="main">
-      <section class="card" aria-labelledby="replay-heading">
-        <h2 id="replay-heading">Replay</h2>
-        <p id="replay-banner" class="banner">Loading replay fixture…</p>
+      <section id="watch" class="stage-wrap" aria-labelledby="watch-heading">
+        <div class="stage-head">
+          <h2 id="watch-heading">Camera view</h2>
+          <p id="replay-banner" class="banner">Loading replay fixture…</p>
+        </div>
+
         <div class="actions">
-          <button id="play-replay" type="button">Play replay</button>
+          <button id="play-replay" type="button">Play staged replay</button>
+          <button id="play-supplier" type="button" class="secondary">Supplier policy replay</button>
           <button id="stop-replay" type="button" class="secondary">Stop</button>
         </div>
+
+        <div id="camera-stage" class="camera-stage" aria-live="polite">
+          <video id="camera-video" class="camera-video" playsinline muted hidden></video>
+          <img id="upload-preview" class="upload-preview" alt="Uploaded letter or screen" hidden />
+          <div id="letter-card" class="prop letter">
+            <p class="prop-kicker">Letter</p>
+            <p>Your Bank</p>
+            <p>12 March</p>
+            <p>Account ending 4419</p>
+            <p>Branch: Leeds</p>
+          </div>
+          <div id="phone-card" class="prop phone" hidden>
+            <p class="prop-kicker">Phone screen</p>
+            <p id="phone-screen-text">Confirm transfer</p>
+            <p>Payee: Safe Holdings</p>
+            <p>Amount: £2,400.00</p>
+          </div>
+          <div id="quote-caller" class="quote caller-quote" hidden>
+            <span>Caller</span>
+            <strong id="caller-quote-text"></strong>
+          </div>
+          <div id="quote-document" class="quote document-quote" hidden>
+            <span>Screen</span>
+            <strong id="document-quote-text"></strong>
+          </div>
+          <svg id="link-line" class="link-line" hidden aria-hidden="true">
+            <line id="link-stroke" x1="0" y1="0" x2="0" y2="0"></line>
+          </svg>
+          <p id="silent-warning" class="silent-warning" hidden>Pause. Do not move money or share a code.</p>
+        </div>
+
+        <p id="caption-line" class="caption-line">Captions appear here. Warnings stay silent and large.</p>
+        <p id="status-line" class="status">No warning signs found in what I heard. This does not mean the call is safe.</p>
+
+        <section class="card" aria-labelledby="ledger-heading">
+          <h3 id="ledger-heading">Evidence ledger</h3>
+          <ol id="ledger" class="ledger"></ol>
+        </section>
+
+        <section class="card" aria-labelledby="question-heading">
+          <h3 id="question-heading">Safe verification question</h3>
+          <p id="verification-question">Play the replay, or run a challenge, to get one question.</p>
+        </section>
+
+        <section id="payment-card" class="card" aria-labelledby="payment-heading" hidden>
+          <h3 id="payment-heading">Mock payment</h3>
+          <p id="payment-action"></p>
+          <p class="muted">This confirmation is bound to the exact wording below. The app will not pay anyone.</p>
+          <label class="check">
+            <input id="payment-confirm" type="checkbox" />
+            I have read the exact action text
+          </label>
+          <div class="actions">
+            <button id="stop-payment" type="button">Stop the mock payment</button>
+          </div>
+          <p id="payment-result" class="status"></p>
+        </section>
+
+        <p class="help">
+          If you are worried, hang up and call <strong>159</strong>, or
+          <a href="https://www.reportfraud.police.uk/" rel="noopener noreferrer">Report Fraud</a>.
+        </p>
       </section>
 
-      <section class="card" aria-labelledby="live-heading">
-        <h2 id="live-heading">Try it live</h2>
-        <p id="live-status" class="status">Checking whether Live mode is available…</p>
+      <section id="challenge" class="card" aria-labelledby="challenge-heading">
+        <h2 id="challenge-heading">Judge challenge</h2>
+        <p>
+          Type fictional caller lines or swap the document. No microphone needed.
+          While public Gemini calls are off, this runs a local evidence check and says so.
+        </p>
+        <label class="field">
+          Policy
+          <select id="policy-select">
+            <option value="bank">Bank or payment call</option>
+            <option value="supplier">Supplier changed bank details</option>
+          </select>
+        </label>
+        <label class="field">
+          Caller lines
+          <textarea id="challenge-caller" rows="4">I'm from your bank. This won't send any money. Just tap Confirm.</textarea>
+        </label>
+        <label class="field">
+          Letter, text, or screen
+          <textarea id="challenge-document" rows="4">Confirm transfer
+Payee: Safe Holdings
+Amount: £2,400.00</textarea>
+        </label>
+        <label class="field">
+          One photo or screenshot
+          <input id="challenge-photo" type="file" accept="image/*" />
+        </label>
         <div class="actions">
-          <button id="start-live" type="button">Start microphone</button>
-          <button id="start-camera" type="button" class="secondary">Mic and camera</button>
-          <button id="share-screen" type="button" class="secondary">Share screen</button>
+          <button id="run-challenge" type="button">Run challenge</button>
+        </div>
+        <p id="challenge-status" class="status">Challenge has not been run.</p>
+      </section>
+
+      <section id="live" class="card" aria-labelledby="live-heading">
+        <h2 id="live-heading">Listen beside the speakerphone</h2>
+        <p id="live-status" class="status">Checking whether live transcription is available…</p>
+        <div class="actions">
+          <button id="start-listen" type="button">Start camera and transcription</button>
+          <button id="start-duplex" type="button" class="secondary">Optional Duplex session</button>
           <button id="stop-live" type="button" class="secondary">Stop</button>
         </div>
-        <label class="field">
-          Seed context at session start
-          <textarea id="seed-context" rows="3" placeholder="Optional. Sent as silent history when the session is created."></textarea>
-        </label>
       </section>
 
-      <section class="card" aria-labelledby="captions-heading">
-        <h2 id="captions-heading">Live captions and events</h2>
-        <ol id="log" class="log" aria-live="polite"></ol>
+      <section id="eval" class="card" aria-labelledby="eval-heading">
+        <h2 id="eval-heading">Evaluation</h2>
+        <p id="eval-disclosure" class="banner">Loading evaluation…</p>
+        <dl id="eval-summary" class="eval-summary"></dl>
+        <ol id="eval-scenarios" class="ledger"></ol>
       </section>
     </main>
     <script type="module" src="/src/client/main.ts"></script>
