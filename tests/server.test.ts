@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { startHoldServer } from "../server/index";
 import { setGeminiTestOverrides } from "../server/gemini";
+import { readBudget, resetBudgetQueue } from "../server/budget-store";
+import { resetPaymentLooks } from "../server/looks";
 import type { Server } from "node:http";
 
 describe("HTTP analysis routes", () =>
@@ -14,9 +16,12 @@ describe("HTTP analysis routes", () =>
   afterEach(async () =>
   {
     setGeminiTestOverrides(null, null);
+    resetPaymentLooks();
+    resetBudgetQueue();
     delete process.env.LIVE_MODE_ENABLED;
     delete process.env.GEMINI_API_KEY;
     delete process.env.BUDGET_STORE_PATH;
+    delete process.env.LIVE_DAILY_BUDGET;
     if (server)
     {
       await new Promise<void>((resolve, reject) =>
@@ -48,6 +53,69 @@ describe("HTTP analysis routes", () =>
     expect(body.liveGemini).toBe(false);
     expect(body.analysis.source).toBe("local_fallback");
     expect(body.analysis.warning).toBeTruthy();
+  });
+
+  it("counts a mocked Gemini fallback path against the persistent daily budget", async () =>
+  {
+    const dir = await mkdtemp(join(tmpdir(), "hold-fallback-budget-"));
+    process.env.BUDGET_STORE_PATH = join(dir, "budget.json");
+    process.env.LIVE_MODE_ENABLED = "true";
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.LIVE_DAILY_BUDGET = "5";
+    setGeminiTestOverrides(
+      async () =>
+      {
+        throw new Error("upstream failed");
+      },
+      null,
+    );
+    await boot();
+    const response = await fetch(`http://127.0.0.1:${port}/api/analyse`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        callerText: "This won't send any money.",
+        documentText: "Confirm transfer",
+        policyId: "bank",
+      }),
+    });
+    const body = (await response.json()) as { analysis: { source: string } };
+    expect(response.status).toBe(200);
+    expect(body.analysis.source).toBe("local_fallback");
+    expect((await readBudget()).used).toBe(1);
+  });
+
+  it("rejects a last-look confirmation if the amount changed", async () =>
+  {
+    await boot();
+    const opened = await fetch(`http://127.0.0.1:${port}/api/look`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        payee: "Safe Holdings",
+        amount: "£2,400.00",
+        account: "12345678",
+      }),
+    });
+    const look = (await opened.json()) as {
+      payee: string;
+      amount: string;
+      account: string;
+      nonce: string;
+      openedAt: string;
+    };
+    const changed = await fetch(`http://127.0.0.1:${port}/api/confirm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...look, amount: "£1.00" }),
+    });
+    expect(changed.status).toBe(409);
+    const stopped = await fetch(`http://127.0.0.1:${port}/api/confirm`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(look),
+    });
+    expect(stopped.status).toBe(200);
   });
 
   it("reports quota when the persistent budget is exhausted", async () =>

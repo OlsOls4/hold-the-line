@@ -1,4 +1,6 @@
 import { localFallbackAnalysis } from "../src/shared/analysis";
+import { confirmPaymentLook, openPaymentLook } from "../server/looks";
+import type { PaymentAction } from "../src/shared/types";
 
 interface Env
 {
@@ -89,6 +91,30 @@ export default {
         liveGemini: false,
         message: "Local fallback on the Worker. The Node server is the live Gemini path.",
       });
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/look")
+    {
+      const body = (await request.json()) as { payee?: string; amount?: string; account?: string };
+      const look = await openPaymentLook({
+        payee: body.payee ?? "",
+        amount: body.amount ?? "",
+        account: body.account ?? "",
+      });
+      return Response.json(look);
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/confirm")
+    {
+      const body = (await request.json()) as Partial<PaymentAction>;
+      const result = await confirmPaymentLook({
+        payee: body.payee ?? "",
+        amount: body.amount ?? "",
+        account: body.account ?? "",
+        nonce: body.nonce ?? "",
+        openedAt: body.openedAt ?? "",
+      });
+      return Response.json(result, { status: result.ok ? 200 : 409 });
     }
 
     return env.ASSETS.fetch(request);

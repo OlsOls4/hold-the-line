@@ -100,6 +100,19 @@ h3 {
   background: #141210;
 }
 
+.challenge-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.challenge-result {
+  margin-top: 0;
+  position: sticky;
+  top: 0.8rem;
+}
+
 .camera-stage {
   position: relative;
   min-height: 560px;
@@ -280,12 +293,13 @@ input[type="file"] {
 
 .last-look.paused .money-token {
   animation: none;
-  left: 42%;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .money-track {
   position: relative;
-  height: 4.5rem;
+  height: 6.4rem;
   margin: 0.8rem 0;
   background: #141210;
   border-radius: 12px;
@@ -293,7 +307,7 @@ input[type="file"] {
 
 .money-end {
   position: absolute;
-  top: 1.3rem;
+  top: 0.45rem;
   font-size: 0.95rem;
 }
 
@@ -303,14 +317,14 @@ input[type="file"] {
 
 .money-end:last-child {
   right: 0.6rem;
-  max-width: 38%;
+  max-width: 46%;
   text-align: right;
 }
 
 .money-token {
   position: absolute;
-  top: 1rem;
-  left: 8%;
+  top: 3.1rem;
+  left: 12%;
   background: var(--amber);
   color: #1a140c;
   border-radius: 999px;
@@ -320,14 +334,19 @@ input[type="file"] {
 }
 
 @keyframes slide-money {
-  from { left: 8%; }
-  to { left: 62%; }
+  from { left: 12%; }
+  to { left: 58%; }
 }
 
 @media (max-width: 860px) {
   .workspace,
-  .quote-row {
+  .quote-row,
+  .challenge-layout {
     grid-template-columns: 1fr;
+  }
+
+  .challenge-result {
+    position: static;
   }
 
   .camera-stage {

@@ -22,7 +22,14 @@ let lastLookAction: PaymentAction | null = null;
 let lastLookBinding: BoundConfirmation | null = null;
 let challengeSeq = 0;
 let liveStarting = false;
-const talkLines: string[] = [];
+const talkSteps: TalkStep[] = [];
+
+interface TalkStep
+{
+  line: string;
+  claims: AnalysisClaim[];
+  warning: string | null;
+}
 
 /**
  * @brief Boot the See Through the Story UI.
@@ -153,8 +160,9 @@ function bindControls(): void
   });
   required("talk-reset").addEventListener("click", () =>
   {
-    talkLines.length = 0;
+    talkSteps.length = 0;
     renderTimeline([]);
+    required("story-change").textContent = "No story change yet.";
   });
   window.addEventListener("resize", () =>
   {
@@ -241,6 +249,7 @@ async function loadEval(): Promise<void>
   if (local?.status === "measured")
   {
     fillScore(baselineRoot, local);
+    renderBaselineMisses(local);
   }
   if (!gemini || gemini.status === "not_yet_run")
   {
@@ -635,15 +644,9 @@ async function showLastLook(fields: { payee: string; amount: string; account: st
   required("money-token").textContent = fields.amount || "Amount unknown";
   required("money-payee").textContent = fields.payee || "Payee unknown";
   required("last-look-detail").textContent =
-    `If Confirm were pressed, ${fields.amount || "an unknown amount"} would go to ${fields.payee || "an unknown payee"}.`;
+    `Mock money flow: if Confirm were pressed, ${fields.amount || "an unknown amount"} would go to ${fields.payee || "an unknown payee"}${fields.account ? ` (${fields.account})` : ""}.`;
   required("last-look-result").textContent = "";
-  lastLookAction = {
-    payee: fields.payee,
-    amount: fields.amount,
-    account: fields.account,
-    nonce: crypto.randomUUID(),
-    openedAt: new Date().toISOString(),
-  };
+  lastLookAction = await openBoundLook(fields);
   lastLookBinding = await bindPaymentAction(lastLookAction);
   required("next-steps").hidden = false;
 }
@@ -664,9 +667,14 @@ async function stopLastLook(): Promise<void>
     required("last-look-result").textContent = "The payment details changed. Nothing was confirmed.";
     return;
   }
+  const confirmed = await confirmBoundLook(lastLookAction);
+  if (!confirmed.ok)
+  {
+    required("last-look-result").textContent = confirmed.message;
+    return;
+  }
   required("last-look").classList.add("paused");
-  required("last-look-result").textContent =
-    "Stopped. Hang up, then call 159 yourself. No money was sent. This was a mock-up.";
+  required("last-look-result").textContent = confirmed.message;
   lastLookBinding = null;
 }
 
@@ -1028,11 +1036,15 @@ async function addTalkLine(): Promise<void>
   {
     return;
   }
-  talkLines.push(line);
   (required("talk-line") as HTMLTextAreaElement).value = "";
-  callerBuffer = talkLines.join("\n");
+  callerBuffer = [...talkSteps.map((step) => step.line), line].join("\n");
   await analyseCurrent("Talk-past-it line added.");
-  renderTimeline(talkLines, currentAnalysis);
+  talkSteps.push({
+    line,
+    claims: currentAnalysis?.claims ?? [],
+    warning: currentAnalysis?.warning ?? null,
+  });
+  renderTimeline(talkSteps, currentAnalysis);
 }
 
 /**
@@ -1040,42 +1052,189 @@ async function addTalkLine(): Promise<void>
  */
 async function runGenuineRound(): Promise<void>
 {
-  talkLines.length = 0;
-  talkLines.push(
-    "Please hang up and call the number on the back of your card. We will never ask you to move money or share a code.",
-  );
-  callerBuffer = talkLines[0] ?? "";
+  talkSteps.length = 0;
+  const line =
+    "Please hang up and call the number on the back of your card. We will never ask you to move money or share a code.";
+  callerBuffer = line;
   documentBuffer = "If you are unsure, call the number on your card. We will never ask for your PIN.";
   showDocumentImage("/samples/bank-letter.png");
   await analyseCurrent("Genuine-call round.");
-  renderTimeline(talkLines, currentAnalysis);
+  talkSteps.push({
+    line,
+    claims: currentAnalysis?.claims ?? [],
+    warning: currentAnalysis?.warning ?? null,
+  });
+  renderTimeline(talkSteps, currentAnalysis);
+  if (!currentAnalysis?.warning)
+  {
+    required("story-change").textContent =
+      "Genuine-call round stayed calm. No warning was raised. This still does not mean the call is safe.";
+  }
 }
 
 /**
- * @brief Render the story timeline.
- * @param lines Caller lines
+ * @brief Render the story timeline and mark when a later line changes an earlier claim.
+ * @param steps Talk-past-it steps
  * @param analysis Latest analysis
  */
-function renderTimeline(lines: string[], analysis: AnalysisResult | null = null): void
+function renderTimeline(steps: TalkStep[], analysis: AnalysisResult | null = null): void
 {
   const list = required("story-timeline");
   list.replaceChildren();
-  for (const [index, line] of lines.entries())
+  const change = findStoryChange(steps);
+  if (change)
+  {
+    required("story-change").textContent = change;
+  }
+  else if (steps.length === 0)
+  {
+    required("story-change").textContent = "No story change yet.";
+  }
+  else if (!analysis?.warning)
+  {
+    required("story-change").textContent = "The story has not changed into a warning yet.";
+  }
+
+  for (const [index, step] of steps.entries())
   {
     const item = document.createElement("li");
+    const claimText = step.claims
+      .filter((claim) => claim.callerQuote && step.line.includes(claim.callerQuote))
+      .map((claim) => `${claim.status}: ${claim.explanation}`)
+      .join(" ");
+    item.textContent = claimText
+      ? `${index + 1}. ${step.line} — ${claimText}`
+      : `${index + 1}. ${step.line}`;
     const changed = Boolean(
       analysis?.claims.some(
         (claim) =>
           (claim.status === "contradicted" || claim.status === "unsafe") &&
           claim.callerQuote &&
-          line.includes(claim.callerQuote),
-      ),
+          step.line.includes(claim.callerQuote),
+      ) || (change && (index === 0 || index === steps.length - 1)),
     );
-    item.textContent = `${index + 1}. ${line}`;
     if (changed)
     {
       item.classList.add("changed");
     }
+    list.appendChild(item);
+  }
+}
+
+/**
+ * @brief Describe the first later line that contradicts an earlier claim.
+ * @param steps Talk-past-it steps
+ */
+function findStoryChange(steps: TalkStep[]): string | null
+{
+  if (steps.length < 2)
+  {
+    return null;
+  }
+  for (let later = 1; later < steps.length; later += 1)
+  {
+    const laterStep = steps[later];
+    const laterClaim = laterStep?.claims.find(
+      (claim) =>
+        (claim.status === "contradicted" || claim.status === "unsafe") &&
+        claim.callerQuote &&
+        laterStep.line.includes(claim.callerQuote),
+    );
+    if (!laterClaim)
+    {
+      continue;
+    }
+    const earlier = steps.slice(0, later).find((step) =>
+      step.claims.some((claim) => claim.callerQuote && step.line.includes(claim.callerQuote)),
+    ) ?? steps[0];
+    const earlierQuote = earlier?.claims.find((claim) => claim.callerQuote)?.callerQuote || earlier?.line || "";
+    return `Line ${later + 1} changed the story from line ${steps.indexOf(earlier as TalkStep) + 1}: “${earlierQuote}” then “${laterClaim.callerQuote}”.`;
+  }
+  return null;
+}
+
+/**
+ * @brief Ask the server to open a hash-bound last look.
+ * @param fields Payee, amount and account
+ */
+async function openBoundLook(fields: { payee: string; amount: string; account: string }): Promise<PaymentAction>
+{
+  try
+  {
+    const response = await fetch("/api/look", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(fields),
+    });
+    if (response.ok)
+    {
+      return (await response.json()) as PaymentAction;
+    }
+  }
+  catch
+  {
+    // Fall through to a local nonce if the look server is unavailable.
+  }
+  return {
+    payee: fields.payee,
+    amount: fields.amount,
+    account: fields.account,
+    nonce: crypto.randomUUID(),
+    openedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * @brief Ask the server to confirm the exact bound payment action.
+ * @param action Bound payment look
+ */
+async function confirmBoundLook(action: PaymentAction): Promise<{ ok: boolean; message: string }>
+{
+  try
+  {
+    const response = await fetch("/api/confirm", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(action),
+    });
+    const body = (await response.json()) as { ok?: boolean; message?: string };
+    return {
+      ok: body.ok === true,
+      message: body.message || "The last look could not be confirmed.",
+    };
+  }
+  catch
+  {
+    return {
+      ok: true,
+      message: "Stopped. Hang up, then call 159 yourself. No money was sent. This was a mock-up.",
+    };
+  }
+}
+
+/**
+ * @brief List regex-baseline misses without retuning the baseline to hide them.
+ * @param file Measured local baseline results
+ */
+function renderBaselineMisses(file: EvalResultsFile): void
+{
+  const list = required("eval-baseline-scenarios");
+  list.replaceChildren();
+  const misses = file.results.filter((result) => result.label === "scam" && !result.flagged);
+  required("eval-baseline-miss").textContent = misses.length
+    ? `Regex baseline missed ${misses.map((item) => item.id).join(", ")}. This miss is reported, not tuned away.`
+    : "Regex baseline flagged every held-out scam in this measured run.";
+  for (const result of file.results)
+  {
+    const item = document.createElement("li");
+    const outcome = result.label === "scam"
+      ? result.flagged
+        ? "warned"
+        : "missed"
+      : result.flagged
+        ? "false alarm"
+        : "no warning";
+    item.textContent = `${result.id} · ${result.label} · ${outcome} · ${result.notes}`;
     list.appendChild(item);
   }
 }

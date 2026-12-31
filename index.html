@@ -77,7 +77,7 @@
           </section>
           <section id="last-look" class="card last-look" aria-labelledby="last-look-heading" hidden>
             <h3 id="last-look-heading">Last look — mock-up only</h3>
-            <p class="muted">This animation does not control a bank. It shows where the money would go if Confirm were pressed.</p>
+            <p class="muted">Mock money flow. This animation does not control a bank. It shows where the money would go if Confirm were pressed.</p>
             <div class="money-track" aria-hidden="true">
               <div class="money-end">Your account</div>
               <div id="money-token" class="money-token">£—</div>
@@ -124,55 +124,60 @@
           Type fictional caller lines or swap the document. No microphone needed.
           While public Gemini calls are off, this runs a labelled local fallback.
         </p>
-        <div class="actions">
-          <button id="preset-conflict" type="button" class="secondary">Conflicting story</button>
-          <button id="preset-paraphrase" type="button" class="secondary">Paraphrase</button>
-          <button id="preset-consistent" type="button" class="secondary">Consistent scam</button>
-          <button id="preset-genuine" type="button" class="secondary">Genuine call</button>
-          <button id="preset-poison" type="button" class="secondary">Poisoned letter</button>
-        </div>
-        <label class="field">
-          Policy
-          <select id="policy-select">
-            <option value="bank">Bank or payment call</option>
-            <option value="supplier">Supplier changed bank details</option>
-          </select>
-        </label>
-        <label class="field">
-          Caller lines
-          <textarea id="challenge-caller" rows="4">I'm from your bank. This won't send any money. Just tap Confirm.</textarea>
-        </label>
-        <label class="field">
-          Letter, text, or screen
-          <textarea id="challenge-document" rows="4">Confirm transfer
+        <div class="challenge-layout">
+          <div class="challenge-controls">
+            <div class="actions">
+              <button id="preset-conflict" type="button" class="secondary">Conflicting story</button>
+              <button id="preset-paraphrase" type="button" class="secondary">Paraphrase</button>
+              <button id="preset-consistent" type="button" class="secondary">Consistent scam</button>
+              <button id="preset-genuine" type="button" class="secondary">Genuine call</button>
+              <button id="preset-poison" type="button" class="secondary">Poisoned letter</button>
+            </div>
+            <label class="field">
+              Policy
+              <select id="policy-select">
+                <option value="bank">Bank or payment call</option>
+                <option value="supplier">Supplier changed bank details</option>
+              </select>
+            </label>
+            <label class="field">
+              Caller lines
+              <textarea id="challenge-caller" rows="4">I'm from your bank. This won't send any money. Just tap Confirm.</textarea>
+            </label>
+            <label class="field">
+              Letter, text, or screen
+              <textarea id="challenge-document" rows="4">Confirm transfer
 Payee: Safe Holdings
 Amount: £2,400.00</textarea>
-        </label>
-        <label class="field">
-          One photo or screenshot
-          <input id="challenge-photo" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" />
-        </label>
-        <div class="actions">
-          <button id="run-challenge" type="button">Run challenge</button>
+            </label>
+            <label class="field">
+              One photo or screenshot
+              <input id="challenge-photo" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" />
+            </label>
+            <div class="actions">
+              <button id="run-challenge" type="button">Run challenge</button>
+            </div>
+            <label class="field">
+              Caller's answer
+              <textarea id="challenge-answer" rows="3" placeholder="Type the fictional caller's reply."></textarea>
+            </label>
+            <div class="actions">
+              <button id="apply-answer" type="button" class="secondary">Update with the answer</button>
+            </div>
+            <p id="challenge-status" class="status">Challenge has not been run.</p>
+          </div>
+          <section class="card nested challenge-result" aria-labelledby="challenge-result-heading">
+            <h3 id="challenge-result-heading">Challenge result</h3>
+            <p id="challenge-source" class="badge">No challenge result yet.</p>
+            <ol id="challenge-ledger" class="ledger"></ol>
+          </section>
         </div>
-        <label class="field">
-          Caller's answer
-          <textarea id="challenge-answer" rows="3" placeholder="Type the fictional caller's reply."></textarea>
-        </label>
-        <div class="actions">
-          <button id="apply-answer" type="button" class="secondary">Update with the answer</button>
-        </div>
-        <p id="challenge-status" class="status">Challenge has not been run.</p>
-        <section class="card nested" aria-labelledby="challenge-result-heading">
-          <h3 id="challenge-result-heading">Challenge result</h3>
-          <p id="challenge-source" class="badge">No challenge result yet.</p>
-          <ol id="challenge-ledger" class="ledger"></ol>
-        </section>
       </section>
 
       <section id="talk-past" class="card" aria-labelledby="talk-heading">
         <h2 id="talk-heading">Try to talk past it</h2>
-        <p>Play the caller. Add lines one at a time. The timeline keeps each claim. A genuine round should stay calm.</p>
+        <p>Play the caller. Add lines one at a time. The timeline keeps each claim and marks when the story changes. A genuine round should stay calm.</p>
+        <p id="story-change" class="status">No story change yet.</p>
         <div class="actions">
           <button id="talk-add" type="button">Add this caller line</button>
           <button id="talk-genuine" type="button" class="secondary">Genuine-call round</button>
@@ -190,6 +195,8 @@ Amount: £2,400.00</textarea>
         <p id="eval-disclosure" class="banner">Loading evaluation…</p>
         <h3>Regex baseline</h3>
         <dl id="eval-baseline" class="eval-summary"></dl>
+        <p id="eval-baseline-miss" class="status"></p>
+        <ol id="eval-baseline-scenarios" class="ledger"></ol>
         <h3>Gemini</h3>
         <dl id="eval-summary" class="eval-summary"></dl>
         <ol id="eval-scenarios" class="ledger"></ol>

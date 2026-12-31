@@ -32,7 +32,7 @@ export function buildShareSummary(input: {
       const documentQuote = claim.documentQuote ? `Document: ${claim.documentQuote}` : "Document: —";
       return `${claim.explanation} ${caller} / ${documentQuote}`;
     }),
-    "This is not a statement that the call is safe. If worried, hang up and call 159, or Report Fraud.",
+    "This is not a statement that the call is safe. If worried, hang up, then call 159 yourself, or Report Fraud.",
   ];
   return redactSensitiveText(lines.join("\n"));
 }

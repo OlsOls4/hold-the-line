@@ -77,7 +77,7 @@
       "atMs": 12800,
       "type": "caption",
       "speaker": "user",
-      "text": "I'm going to hang up and call 159.",
+      "text": "I'm going to hang up, then call 159 myself.",
       "payload": { "view": "phone", "documentImage": "/samples/phone-transfer.png" }
     },
     {
