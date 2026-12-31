@@ -189,12 +189,23 @@ export interface LiveSessionResponse
   contextChannels: string[];
 }
 
+export interface TranscribeTokenResponse
+{
+  authToken: string;
+  model: string;
+  expiresAt: string | null;
+  websocketUrl: string;
+}
+
 export interface ApiStatus
 {
   liveAvailable: boolean;
-  reason: "ready" | "missing_key" | "quota" | "error";
+  liveModeEnabled: boolean;
+  reason: "ready" | "missing_key" | "quota" | "error" | "live_disabled";
   message: string;
   preferredLiveModel: string;
+  transcribeModel: string;
   documentModel: string;
   decisionModel: string;
+  remainingBudget: number;
 }

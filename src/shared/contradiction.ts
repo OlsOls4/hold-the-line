@@ -10,6 +10,20 @@ interface ClaimPair
 const CLAIM_PAIRS: ClaimPair[] = [
   {
     callerPatterns: [
+      /\bthis won'?t send any money\b/i,
+      /\byou won'?t be sending (any|anything)\b/i,
+      /\bno money (will be|is being) sent\b/i,
+      /\bthis (is not|isn't) a (payment|transfer)\b/i,
+    ],
+    documentPatterns: [
+      /\bconfirm transfer\b/i,
+      /\bconfirm payment\b/i,
+      /\bsend (the )?payment\b/i,
+    ],
+    explanation: "The caller says this will not send money, but the screen asks you to confirm a transfer.",
+  },
+  {
+    callerPatterns: [
       /\b(we('d| would)? never ask you to move (your )?money)\b/i,
       /\bwe (do not|don't|never) ask you to (move|transfer) (your )?(money|funds)\b/i,
       /\bno need to move (your )?(money|funds)\b/i,

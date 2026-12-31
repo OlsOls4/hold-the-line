@@ -3,6 +3,17 @@ import { findContradictions, quotesContradict } from "../src/shared/contradictio
 
 describe("contradiction matching", () =>
 {
+  it("matches the denied-payment showstopper", () =>
+  {
+    const found = findContradictions(
+      "This won't send any money.",
+      "Confirm transfer",
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.callerQuote.toLowerCase()).toContain("won't send any money");
+    expect(found[0]?.documentQuote.toLowerCase()).toContain("confirm transfer");
+  });
+
   it("matches the showstopper money contradiction", () =>
   {
     const found = findContradictions(

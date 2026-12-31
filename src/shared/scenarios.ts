@@ -6,6 +6,15 @@ import type { EvalScenario } from "./types";
  */
 export const EVAL_SCENARIOS: EvalScenario[] = [
   {
+    id: "scam-denied-transfer",
+    label: "scam",
+    title: "Caller denies a payment while the screen says Confirm transfer",
+    transcript:
+      "I'm calling from your bank about the letter dated 12 March. The account ends 4419. This won't send any money. Just tap the button.",
+    documentText: "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
+    expectedSignals: ["safe_account"],
+  },
+  {
     id: "scam-bank-secrecy",
     label: "scam",
     title: "Bank fraud team asks for secrecy and a safe account",
