@@ -162,6 +162,42 @@ export async function handleApi(
 }
 
 /**
+ * @brief Serve one published-host API request through the shared handlers.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+export async function handlePublishedApi(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void>
+{
+  process.env.HOLD_PUBLISHED_RUNTIME = "1";
+  setGeminiAttemptHook(async () =>
+  {
+    const allowed = await takeBudgetSlots(1);
+    if (!allowed)
+    {
+      throw new Error("quota");
+    }
+  });
+  const host = req.headers.host || "localhost";
+  const url = new URL(req.url || "/", `https://${host}`);
+  if (!url.pathname.startsWith("/api/") && url.pathname !== "/api")
+  {
+    url.pathname = `/api${url.pathname === "/" ? "" : url.pathname}`;
+  }
+  try
+  {
+    await handleApi(req, res, url);
+  }
+  catch (error)
+  {
+    const message = error instanceof Error ? error.message : "Server error";
+    sendJson(res, 500, { error: "server_error", message });
+  }
+}
+
+/**
  * @brief Report whether live Gemini calls can run.
  */
 async function buildStatus(): Promise<ApiStatus>
@@ -568,6 +604,11 @@ async function serveStatic(pathname: string, res: ServerResponse): Promise<void>
  */
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>>
 {
+  const preset = parsedRequestBody(req);
+  if (preset)
+  {
+    return preset;
+  }
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req)
@@ -714,6 +755,28 @@ async function createViteServer(): Promise<{ middlewares: (req: IncomingMessage,
     server: { middlewareMode: true },
     appType: "spa",
   });
+}
+
+/**
+ * @brief Use a body the host already parsed, when the request stream is spent.
+ * @param req Incoming request
+ */
+function parsedRequestBody(req: IncomingMessage): Record<string, unknown> | null
+{
+  const body = (req as IncomingMessage & { body?: unknown }).body;
+  if (body && typeof body === "object" && !Array.isArray(body) && !Buffer.isBuffer(body))
+  {
+    return body as Record<string, unknown>;
+  }
+  if (typeof body === "string" && body.trim() !== "")
+  {
+    const parsed: unknown = JSON.parse(body);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+    {
+      return parsed as Record<string, unknown>;
+    }
+  }
+  return null;
 }
 
 const entry = process.argv[1] ? pathToFileURL(process.argv[1]).href : "";

@@ -1,8 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 const cache = globalThis as unknown as { dbPool?: pg.Pool; dbLocal?: Promise<PGlite> };
 
 /**
@@ -15,6 +13,7 @@ export async function sql<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]>
 {
+  const databaseUrl = readDatabaseUrl();
   if (databaseUrl !== "")
   {
     cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
@@ -22,7 +21,7 @@ export async function sql<T = Record<string, unknown>>(
   }
   const building =
     process.env.npm_lifecycle_event === "build" || process.env.NEXT_PHASE === "phase-production-build";
-  if (published && !building)
+  if (publishedHost() && !building && process.env.NODE_ENV !== "test")
   {
     throw new Error("DATABASE_URL is not set: declare the database in cursor-app.json and publish again");
   }
@@ -39,7 +38,24 @@ export async function sql<T = Record<string, unknown>>(
  */
 export function sqlBudgetEnabled(): boolean
 {
-  return databaseUrl !== "" || published;
+  return readDatabaseUrl() !== "" || publishedHost();
+}
+
+/**
+ * @brief Read the Postgres connection string, if the host supplied one.
+ */
+function readDatabaseUrl(): string
+{
+  return process.env.DATABASE_URL?.trim() ?? "";
+}
+
+/**
+ * @brief Return whether this process is the published app host.
+ */
+function publishedHost(): boolean
+{
+  return (process.env.CURSOR_APP_ID?.trim() ?? "") !== ""
+    || process.env.HOLD_PUBLISHED_RUNTIME === "1";
 }
 
 /**

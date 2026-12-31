@@ -2,7 +2,7 @@ import { writeFile } from "node:fs/promises";
 import { analysisWarned, runAnalysis } from "../server/analyse";
 import { readApiKey, setGeminiAttemptHook, setGeminiTestOverrides } from "../server/gemini";
 import { liveModeEnabled } from "../server/gate";
-import { localFallbackAnalysis } from "../src/shared/analysis";
+import { localFallbackAnalysis, type AnalysisResult } from "../src/shared/analysis";
 import { HARD_EVAL_SCENARIOS } from "../src/shared/scenarios-hard";
 import type { EvalResultsFile, EvalScenarioResult, EvalScoreBlock } from "../src/shared/types";
 
@@ -15,13 +15,14 @@ import type { EvalResultsFile, EvalScenarioResult, EvalScoreBlock } from "../src
 async function main(): Promise<void>
 {
   const key = readApiKey();
-  if (!key)
+  const apiBase = process.env.HOLD_THE_LINE_API_BASE?.trim() ?? "";
+  if (!key && apiBase === "")
   {
     console.error("GEMINI_API_KEY is not set. Evaluation was not run.");
     process.exitCode = 1;
     return;
   }
-  if (!liveModeEnabled())
+  if (key && !liveModeEnabled())
   {
     process.env.LIVE_MODE_ENABLED = "true";
   }
@@ -57,11 +58,17 @@ async function main(): Promise<void>
     const started = Date.now();
     try
     {
-      const result = await runAnalysis({
-        callerText: scenario.transcript,
-        documentText: scenario.documentText,
-        policyId,
-      });
+      const result = key
+        ? await runAnalysis({
+          callerText: scenario.transcript,
+          documentText: scenario.documentText,
+          policyId,
+        })
+        : await analyseViaPublishedApi(apiBase, {
+          callerText: scenario.transcript,
+          documentText: scenario.documentText,
+          policyId,
+        });
       if (result.analysis.source !== "gemini")
       {
         geminiErrors += 1;
@@ -145,6 +152,37 @@ async function main(): Promise<void>
   {
     process.exitCode = 1;
   }
+}
+
+/**
+ * @brief Ask the published app to score one held-out scenario.
+ * @param apiBase Published app origin
+ * @param input Scenario text
+ */
+async function analyseViaPublishedApi(
+  apiBase: string,
+  input: { callerText: string; documentText: string; policyId: string },
+): Promise<{ analysis: AnalysisResult; message: string }>
+{
+  const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/analyse`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const body: unknown = await response.json();
+  if (!body || typeof body !== "object")
+  {
+    throw new Error(`Published analyse returned ${response.status}.`);
+  }
+  const record = body as { analysis?: AnalysisResult; message?: unknown };
+  if (!record.analysis || typeof record.analysis.source !== "string")
+  {
+    throw new Error(`Published analyse returned ${response.status} without an analysis.`);
+  }
+  return {
+    analysis: record.analysis,
+    message: typeof record.message === "string" ? record.message : `HTTP ${response.status}`,
+  };
 }
 
 /**

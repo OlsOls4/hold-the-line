@@ -2,7 +2,8 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { startHoldServer } from "../server/index";
+import { createServer } from "node:http";
+import { handlePublishedApi, startHoldServer } from "../server/index";
 import { setGeminiTestOverrides } from "../server/gemini";
 import { readBudget, resetBudgetQueue } from "../server/budget-store";
 import { resetPaymentLooks } from "../server/looks";
@@ -22,6 +23,8 @@ describe("HTTP analysis routes", () =>
     delete process.env.GEMINI_API_KEY;
     delete process.env.BUDGET_STORE_PATH;
     delete process.env.LIVE_DAILY_BUDGET;
+    delete process.env.HOLD_PUBLISHED_RUNTIME;
+    delete process.env.CURSOR_APP_ID;
     if (server)
     {
       await new Promise<void>((resolve, reject) =>
@@ -130,6 +133,30 @@ describe("HTTP analysis routes", () =>
     const body = (await status.json()) as { liveAvailable: boolean; reason: string };
     expect(body.liveAvailable).toBe(false);
     expect(body.reason).toBe("quota");
+  });
+
+  it("serves published status and turns live mode on when a key is present", async () =>
+  {
+    process.env.GEMINI_API_KEY = "test-key";
+    port = 19000 + Math.floor(Math.random() * 1000);
+    server = createServer((req, res) =>
+    {
+      void handlePublishedApi(req, res);
+    });
+    await new Promise<void>((resolve) =>
+    {
+      server?.listen(port, "127.0.0.1", () => resolve());
+    });
+    const status = await fetch(`http://127.0.0.1:${port}/api/status`);
+    const body = (await status.json()) as {
+      liveAvailable: boolean;
+      liveModeEnabled: boolean;
+      remainingBudget: number;
+    };
+    expect(status.status).toBe(200);
+    expect(body.liveModeEnabled).toBe(true);
+    expect(body.liveAvailable).toBe(true);
+    expect(body.remainingBudget).toBe(150);
   });
 
   /**

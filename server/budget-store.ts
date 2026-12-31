@@ -30,6 +30,7 @@ export async function readBudget(): Promise<BudgetSnapshot>
   const dayKey = pacificDayKey();
   if (sqlBudgetEnabled())
   {
+    await ensureBudgetTable();
     const rows = await sql<{ day_key: string; used: number }>(
       "select day_key, used from gemini_budget where day_key = $1",
       [dayKey],
@@ -64,6 +65,7 @@ export async function consumeBudget(attempts: number, limit: number): Promise<bo
     }
     if (sqlBudgetEnabled())
     {
+      await ensureBudgetTable();
       await sql(
         `insert into gemini_budget (day_key, used) values ($1, $2)
          on conflict (day_key) do update set used = gemini_budget.used + $3`,
@@ -96,6 +98,19 @@ export async function remainingPersistentBudget(limit: number): Promise<number>
 export function resetBudgetQueue(): void
 {
   writeChain = Promise.resolve();
+}
+
+/**
+ * @brief Create the budget table when the published database is available.
+ */
+async function ensureBudgetTable(): Promise<void>
+{
+  await sql(`
+    create table if not exists gemini_budget (
+      day_key text primary key,
+      used integer not null default 0
+    )
+  `);
 }
 
 /**
