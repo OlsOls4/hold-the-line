@@ -11,11 +11,15 @@ import {
   MAX_IMAGE_BYTES,
   SESSION_RATE_LIMIT,
   SESSION_RATE_WINDOW_MS,
+  TRANSCRIBE_LIVE_MODEL,
 } from "../src/shared/constants";
 import { scanInjection } from "../src/shared/injection";
+import { buildLedger } from "../src/shared/ledger";
 import type { ApiStatus } from "../src/shared/types";
+import { liveModeEnabled, remainingBudget, takeBudgetSlot } from "./gate";
 import {
   createLiveSession,
+  createTranscribeToken,
   extractDocument,
   isQuotaError,
   readApiKey,
@@ -117,6 +121,18 @@ async function handleApi(
     return;
   }
 
+  if (req.method === "POST" && url.pathname === "/api/transcribe/token")
+  {
+    await handleTranscribeToken(req, res);
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/challenge")
+  {
+    await handleChallenge(req, res);
+    return;
+  }
+
   sendJson(res, 404, { error: "Not found" });
 }
 
@@ -126,26 +142,82 @@ async function handleApi(
 function buildStatus(): ApiStatus
 {
   const key = readApiKey();
+  const enabled = liveModeEnabled();
+  if (!enabled)
+  {
+    return {
+      liveAvailable: false,
+      liveModeEnabled: false,
+      reason: "live_disabled",
+      message:
+        "Public Gemini calls are off. Replay and typed challenge checks still work. Live mode stays gated until Paid Services billing is enabled.",
+      preferredLiveModel: LIVE_MODEL_DUPLEX,
+      transcribeModel: TRANSCRIBE_LIVE_MODEL,
+      documentModel: DOCUMENT_MODEL,
+      decisionModel: DECISION_MODEL,
+      remainingBudget: remainingBudget(),
+    };
+  }
   if (!key)
   {
     return {
       liveAvailable: false,
+      liveModeEnabled: true,
       reason: "missing_key",
       message:
-        "No GEMINI_API_KEY is set on the server. Replay demo still works. Live mode needs a free AI Studio key.",
+        "Live mode is enabled, but no GEMINI_API_KEY is set. Replay still works.",
       preferredLiveModel: LIVE_MODEL_DUPLEX,
+      transcribeModel: TRANSCRIBE_LIVE_MODEL,
       documentModel: DOCUMENT_MODEL,
       decisionModel: DECISION_MODEL,
+      remainingBudget: remainingBudget(),
     };
   }
   return {
     liveAvailable: true,
+    liveModeEnabled: true,
     reason: "ready",
-    message: "Live mode can start while free-tier quota lasts.",
+    message: "Live transcription can start while the daily call budget lasts.",
     preferredLiveModel: LIVE_MODEL_DUPLEX,
+    transcribeModel: TRANSCRIBE_LIVE_MODEL,
     documentModel: DOCUMENT_MODEL,
     decisionModel: DECISION_MODEL,
+    remainingBudget: remainingBudget(),
   };
+}
+
+/**
+ * @brief Refuse a Gemini call unless live mode, a key, and budget all allow it.
+ * @param res Outgoing response
+ */
+function refuseGeminiCall(res: ServerResponse): boolean
+{
+  if (!liveModeEnabled())
+  {
+    sendJson(res, 403, {
+      error: "live_disabled",
+      message:
+        "Public Gemini calls are off. Use Replay, or type a fictional challenge. Visitor input is not sent to Gemini.",
+    });
+    return true;
+  }
+  if (!readApiKey())
+  {
+    sendJson(res, 503, {
+      error: "missing_key",
+      message: "Live mode needs GEMINI_API_KEY on the server. Replay still works.",
+    });
+    return true;
+  }
+  if (!takeBudgetSlot())
+  {
+    sendJson(res, 429, {
+      error: "quota",
+      message: "Today's Gemini call budget is used up. Replay still works.",
+    });
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -155,6 +227,10 @@ function buildStatus(): ApiStatus
  */
 async function handleLiveSession(req: IncomingMessage, res: ServerResponse): Promise<void>
 {
+  if (refuseGeminiCall(res))
+  {
+    return;
+  }
   const key = readApiKey();
   if (!key)
   {
@@ -225,7 +301,7 @@ async function handleDocument(req: IncomingMessage, res: ServerResponse): Promis
 
   const injectionHits = scanInjection(documentText);
   const key = readApiKey();
-  if (!key)
+  if (!liveModeEnabled() || !key)
   {
     sendJson(res, 200, {
       extraction: {
@@ -237,7 +313,18 @@ async function handleDocument(req: IncomingMessage, res: ServerResponse): Promis
       },
       injectionHits,
       liveGemini: false,
-      message: "No API key: showing the document as given. Injection scan still ran locally.",
+      message:
+        "Gemini document reading is off. Showing the document as given. The local injection scan still ran.",
+    });
+    return;
+  }
+  if (!takeBudgetSlot())
+  {
+    sendJson(res, 429, {
+      error: "quota",
+      message: "Today's Gemini call budget is used up. The local injection scan still ran.",
+      injectionHits,
+      liveGemini: false,
     });
     return;
   }
@@ -286,6 +373,10 @@ async function handleDecisions(req: IncomingMessage, res: ServerResponse): Promi
     return;
   }
 
+  if (refuseGeminiCall(res))
+  {
+    return;
+  }
   const key = readApiKey();
   if (!key)
   {
@@ -312,6 +403,122 @@ async function handleDecisions(req: IncomingMessage, res: ServerResponse): Promi
       return;
     }
     sendJson(res, 502, { error: "decision_failed", message: "Decision checks failed." });
+  }
+}
+
+/**
+ * @brief Mint a transcription token when live Gemini calls are allowed.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+async function handleTranscribeToken(req: IncomingMessage, res: ServerResponse): Promise<void>
+{
+  if (refuseGeminiCall(res))
+  {
+    return;
+  }
+  const key = readApiKey();
+  if (!key)
+  {
+    sendJson(res, 503, { error: "missing_key", message: "Transcription needs GEMINI_API_KEY." });
+    return;
+  }
+  const ip = clientIp(req);
+  if (!takeRateSlot(ip))
+  {
+    sendJson(res, 429, {
+      error: "quota",
+      message: "Too many live sessions from this network. Use Replay instead.",
+    });
+    return;
+  }
+  try
+  {
+    const token = await createTranscribeToken(key);
+    sendJson(res, 200, token);
+  }
+  catch (error)
+  {
+    if (isQuotaError(error))
+    {
+      sendJson(res, 429, {
+        error: "quota",
+        message: "Transcription quota is used up. Replay still works.",
+      });
+      return;
+    }
+    sendJson(res, 502, {
+      error: "transcribe_failed",
+      message: "Could not start live transcription. Replay still works.",
+    });
+  }
+}
+
+/**
+ * @brief Run a typed challenge. Local ledger always runs. Gemini runs only when gated on.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+async function handleChallenge(req: IncomingMessage, res: ServerResponse): Promise<void>
+{
+  const body = await readJson(req);
+  const callerText = typeof body.callerText === "string" ? body.callerText : "";
+  const documentText = typeof body.documentText === "string" ? body.documentText : "";
+  const policyId = typeof body.policyId === "string" ? body.policyId : "bank";
+  if (callerText.length > MAX_DOCUMENT_CHARS || documentText.length > MAX_DOCUMENT_CHARS)
+  {
+    sendJson(res, 400, { error: "Challenge text is too long." });
+    return;
+  }
+
+  const ledger = buildLedger(callerText, documentText, policyId);
+  const key = readApiKey();
+  if (!liveModeEnabled() || !key)
+  {
+    sendJson(res, 200, {
+      ledger,
+      liveGemini: false,
+      source: "local",
+      message:
+        "Local evidence check. Visitor text was not sent to Gemini. Replay remains the labelled demo.",
+    });
+    return;
+  }
+
+  if (!takeBudgetSlot())
+  {
+    sendJson(res, 200, {
+      ledger,
+      liveGemini: false,
+      source: "local",
+      message: "Daily Gemini budget is used up. Showing the local evidence check.",
+    });
+    return;
+  }
+
+  try
+  {
+    const extraction = await extractDocument(key, documentText);
+    const combinedDocument = extraction.rawText || documentText;
+    const geminiLedger = buildLedger(callerText, combinedDocument, policyId);
+    sendJson(res, 200, {
+      ledger: geminiLedger,
+      extraction,
+      liveGemini: true,
+      source: "gemini",
+      message: "Gemini read the document. The ledger still uses exact quotes.",
+    });
+  }
+  catch (error)
+  {
+    sendJson(res, 200, {
+      ledger,
+      liveGemini: false,
+      source: "local",
+      message: isQuotaError(error)
+        ? "Gemini quota is used up. Showing the local evidence check."
+        : "Gemini could not read the document. Showing the local evidence check.",
+    });
   }
 }
 

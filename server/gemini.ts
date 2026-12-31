@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Modality } from "@google/genai";
 import {
   DECISION_FLAG_THRESHOLD,
   DECISION_MODEL,
@@ -11,12 +11,18 @@ import {
   LIVE_MODEL_TURN,
   LIVE_SYSTEM_INSTRUCTION,
   LIVE_TOKEN_TTL_MS,
+  TRANSCRIBE_LIVE_MODEL,
 } from "../src/shared/constants";
 import { buildSilentSeed, planStructuredContext, supportsMidSessionText } from "../src/shared/context";
 import { wrapUntrustedDocument } from "../src/shared/injection";
 import { SCAM_SIGNALS } from "../src/shared/signals";
 import { FOUNDATION_TOOLS } from "../src/tools/registry";
-import type { DocumentExtraction, LiveSessionResponse, SignalId } from "../src/shared/types";
+import type {
+  DocumentExtraction,
+  LiveSessionResponse,
+  SignalId,
+  TranscribeTokenResponse,
+} from "../src/shared/types";
 
 interface DecisionAnswer
 {
@@ -130,6 +136,44 @@ export async function createLiveSession(
   }
 
   throw lastError instanceof Error ? lastError : new Error("No live model was available.");
+}
+
+/**
+ * @brief Mint a constrained ephemeral token for live transcription.
+ * @param apiKey Server-side API key
+ */
+export async function createTranscribeToken(apiKey: string): Promise<TranscribeTokenResponse>
+{
+  const client = createServerClient(apiKey);
+  const expireTime = new Date(Date.now() + LIVE_TOKEN_TTL_MS).toISOString();
+  const token = await client.authTokens.create({
+    config: {
+      uses: 1,
+      expireTime,
+      liveConnectConstraints: {
+        model: TRANSCRIBE_LIVE_MODEL,
+        config: {
+          responseModalities: [Modality.TEXT],
+          inputAudioTranscription: {
+            languageCodes: [],
+          },
+        },
+      },
+    },
+  });
+
+  if (!token.name)
+  {
+    throw new Error("Transcription token was empty.");
+  }
+
+  return {
+    authToken: token.name,
+    model: TRANSCRIBE_LIVE_MODEL,
+    expiresAt: token.expireTime ?? expireTime,
+    websocketUrl:
+      "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained",
+  };
 }
 
 /**
