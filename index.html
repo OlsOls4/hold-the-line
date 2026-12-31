@@ -36,13 +36,15 @@
           <button id="try-example" type="button">Try a real scam example</button>
           <button id="check-own" type="button" class="secondary">Check my own</button>
         </div>
+        <p class="fine"><button id="try-supplier" type="button" class="text-button">Small business? Try a supplier invoice example.</button></p>
+        <p class="fine">Free. Nothing is sent anywhere until you press Check the story.</p>
         <p class="fine">This never says a call is safe. If you are worried, hang up and call 159 yourself.</p>
       </section>
 
       <section id="screen-sent" class="screen" hidden aria-labelledby="sent-heading">
-        <p class="progress" aria-label="Step 1 of 3"><span class="now">1 of 3 · What they sent</span></p>
+        <p class="progress" aria-label="Step 1 of 3"><span class="rule on"></span><span class="rule"></span><span class="rule"></span><span class="now">Step 1 of 3</span></p>
         <h1 id="sent-heading">What they sent</h1>
-        <p class="lede">A letter, a text, an invoice, or the phone screen they want you to tap.</p>
+        <p id="sent-lede" class="lede">A letter, a text, an invoice, or the phone screen they want you to tap.</p>
         <figure class="document-frame">
           <div id="stage-stack" class="stage-stack">
             <div id="camera-stage" class="camera-stage">
@@ -54,7 +56,7 @@
           <figcaption id="sent-caption">No picture yet. You can still type what the page says.</figcaption>
         </figure>
         <div id="own-document-fields">
-          <label class="field">
+          <label class="photo-button">
             Take or upload a photo
             <input id="own-photo" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif" />
           </label>
@@ -62,7 +64,7 @@
             Or type what the page says
             <textarea id="own-document" rows="4" placeholder="For example: Confirm transfer, payee, amount"></textarea>
           </label>
-          <button id="use-example-document" type="button" class="secondary">Use the bank example</button>
+          <button id="use-example-document" type="button" class="text-button">No letter to hand? Use our example</button>
         </div>
         <div class="stack-actions">
           <button id="sent-next" type="button">Continue</button>
@@ -71,26 +73,37 @@
       </section>
 
       <section id="screen-saying" class="screen" hidden aria-labelledby="saying-heading">
-        <p class="progress" aria-label="Step 2 of 3"><span class="now">2 of 3 · What they’re saying</span></p>
+        <p class="progress" aria-label="Step 2 of 3"><span class="rule on"></span><span class="rule on"></span><span class="rule"></span><span class="now">Step 2 of 3</span></p>
         <h1 id="saying-heading">What they’re saying</h1>
-        <p class="lede">Type what they said.</p>
+        <p id="saying-lede" class="lede">Type, or read out, what the caller is telling you.</p>
         <label class="field">
           Their words
           <textarea id="own-caller" rows="5" placeholder="For example: This won’t send any money. Just tap the button."></textarea>
         </label>
         <p id="live-status" class="fine">Checking whether speaking is available…</p>
         <div class="stack-actions">
-          <button id="speak-now" type="button" class="secondary">Speak instead</button>
+          <button id="speak-now" type="button" class="secondary">Use my microphone</button>
           <button id="saying-next" type="button">Check the story</button>
           <button id="saying-back" type="button" class="text-button">Back</button>
         </div>
       </section>
 
       <section id="screen-verdict" class="screen" hidden aria-labelledby="verdict-headline">
-        <p class="progress" aria-label="Step 3 of 3"><span class="now">3 of 3 · The check</span></p>
-        <h1 id="verdict-headline">Checking the story…</h1>
-        <p id="status-line" class="lede">This does not mean the call is safe.</p>
+        <p class="progress" aria-label="Step 3 of 3"><span class="rule on"></span><span class="rule on"></span><span class="rule on"></span><span class="now">Step 3 of 3</span></p>
+        <h1 id="verdict-headline">Checking what they said against the page…</h1>
+        <p id="status-line" class="lede">This usually takes a few seconds.</p>
         <p id="silent-warning" class="warning" hidden role="alert">Pause. Do not move money or share a code.</p>
+
+        <div id="verdict-evidence" class="verdict-evidence" hidden>
+          <figure class="document-frame">
+            <div id="verdict-stage" class="stage-stack">
+              <img id="verdict-image" class="document-image" alt="The page they sent" hidden />
+              <canvas id="verdict-overlay" class="evidence-overlay" aria-hidden="true"></canvas>
+            </div>
+            <p id="verdict-page-text" class="paper-slip" hidden></p>
+          </figure>
+          <p id="verdict-caller-quote" class="caller-beside" hidden></p>
+        </div>
 
         <ol id="verdict-mismatches" class="mismatches"></ol>
 
@@ -106,13 +119,14 @@
         </div>
 
         <section id="last-look" class="next-block last-look" aria-labelledby="last-look-heading" hidden>
-          <h2 id="last-look-heading">If you pressed Confirm</h2>
+          <h2 id="last-look-heading">If you tapped Confirm</h2>
           <p class="fine">This is a mock-up. It does not control a bank. It shows where the money would go.</p>
           <div class="money-track" aria-hidden="true">
             <div class="money-end">Your account</div>
             <div id="money-token" class="money-token">£—</div>
             <div id="money-payee" class="money-end">Payee unknown</div>
           </div>
+          <p id="last-look-account" class="fine"></p>
           <p id="last-look-detail"></p>
           <button id="dont-pay" type="button">Don’t pay — hang up</button>
           <p id="last-look-result" class="fine"></p>
@@ -121,11 +135,12 @@
         <section class="next-block" aria-labelledby="question-heading">
           <h2 id="question-heading">Ask them this</h2>
           <p id="verification-question">The question will appear after the check.</p>
+          <p id="question-help" class="fine">A genuine caller will say yes.</p>
         </section>
 
         <section class="next-block" aria-labelledby="safe-heading">
           <h2 id="safe-heading">What to do</h2>
-          <p>Hang up. Then call your bank on <strong>159</strong>. Do not use a number the caller gave you.</p>
+          <p id="safe-action">Hang up. Then call your bank on <strong>159</strong>. Do not use a number the caller gave you.</p>
           <p><a href="https://www.reportfraud.police.uk/" rel="noopener noreferrer">Report Fraud</a></p>
         </section>
 
@@ -158,14 +173,16 @@
           <h2 id="live-heading">Live listening</h2>
           <p id="replay-banner" class="fine">Loading example…</p>
           <div class="stack-actions">
-            <button id="try-live" type="button">Try live</button>
-            <button id="start-listen" type="button" class="secondary">Start camera and transcription</button>
+            <button id="start-listen" type="button">Start camera and transcription</button>
             <button id="read-document" type="button" class="secondary">Read what the camera sees</button>
             <button id="stop-live" type="button" class="secondary">Stop</button>
-            <button id="play-replay" type="button" class="secondary">Play example</button>
-            <button id="play-supplier" type="button" class="secondary">Supplier example</button>
+          </div>
+          <div class="stack-actions">
+            <button id="play-replay" type="button" class="secondary">Recorded example result</button>
+            <button id="play-supplier" type="button" class="secondary">Recorded supplier result</button>
             <button id="stop-replay" type="button" class="secondary">Stop example</button>
           </div>
+          <button id="try-live" type="button" hidden>Try live</button>
         </section>
 
         <section id="challenge" class="judge-block" aria-labelledby="challenge-heading">
@@ -230,13 +247,17 @@ Amount: £2,400.00</textarea>
         <section id="eval" class="judge-block" aria-labelledby="eval-heading">
           <h2 id="eval-heading">Evaluation</h2>
           <p id="eval-disclosure" class="fine">Loading evaluation…</p>
-          <h3>Regex baseline</h3>
-          <dl id="eval-baseline" class="eval-summary"></dl>
+          <table id="eval-table" class="eval-table">
+            <thead>
+              <tr><th></th><th>Regex</th><th>Gemini</th></tr>
+            </thead>
+            <tbody id="eval-table-body"></tbody>
+          </table>
+          <dl id="eval-baseline" class="eval-summary" hidden></dl>
           <p id="eval-baseline-miss" class="fine"></p>
-          <ol id="eval-baseline-scenarios" class="plain-list"></ol>
-          <h3>Gemini</h3>
-          <dl id="eval-summary" class="eval-summary"></dl>
-          <ol id="eval-scenarios" class="plain-list"></ol>
+          <ol id="eval-baseline-scenarios" class="plain-list" hidden></ol>
+          <dl id="eval-summary" class="eval-summary" hidden></dl>
+          <ol id="eval-scenarios" class="plain-list" hidden></ol>
         </section>
       </section>
     </main>

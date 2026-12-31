@@ -1,7 +1,6 @@
 import { localFallbackAnalysis, type AnalysisClaim, type AnalysisResult, type EvidenceBox } from "../shared/analysis";
 import { NO_WARNING_TEXT } from "../shared/constants";
 import { bindPaymentAction, paymentActionMatches } from "../shared/confirmation";
-import { buildShareSummary } from "../shared/summary";
 import type { BoundConfirmation, EvalResultsFile, PaymentAction } from "../shared/types";
 import { playReplay, parseReplayRun, replayBanner, type ReplayEvent, type ReplayHandle, type ReplayRun } from "../replay/engine";
 import { captureVideoFrame, compressFile, type CompressedImage } from "./image";
@@ -28,6 +27,8 @@ let lastLookAction: PaymentAction | null = null;
 let lastLookBinding: BoundConfirmation | null = null;
 let challengeSeq = 0;
 let liveStarting = false;
+let recordedExample: "bank" | "supplier" | null = null;
+let recordedLabel = "";
 const talkSteps: TalkStep[] = [];
 
 interface TalkStep
@@ -64,7 +65,11 @@ function bindControls(): void
 {
   required("try-example").addEventListener("click", () =>
   {
-    startExample();
+    void startRecordedExample("bank");
+  });
+  required("try-supplier").addEventListener("click", () =>
+  {
+    void startRecordedExample("supplier");
   });
   required("check-own").addEventListener("click", () =>
   {
@@ -117,11 +122,11 @@ function bindControls(): void
   });
   required("play-replay").addEventListener("click", () =>
   {
-    void startReplay("bank");
+    void startRecordedExample("bank");
   });
   required("play-supplier").addEventListener("click", () =>
   {
-    void startReplay("supplier");
+    void startRecordedExample("supplier");
   });
   required("stop-replay").addEventListener("click", () =>
   {
@@ -285,14 +290,16 @@ async function loadLiveStatus(): Promise<void>
     }
     if (body.liveAvailable === false)
     {
-      required("live-status").textContent =
-        "Speaking is not available here. Type what they said. The check still works.";
+      required("live-status").textContent = "Microphone not available. You can type instead.";
+    }
+    else
+    {
+      required("live-status").textContent = "";
     }
   }
   catch
   {
-    required("live-status").textContent =
-      "The token server is not reachable. Replay still works if the fixture can be loaded.";
+    required("live-status").textContent = "Microphone not available. You can type instead.";
   }
 }
 
@@ -327,6 +334,7 @@ async function loadEval(): Promise<void>
   if (gemini.status === "measured" || gemini.status === "partial")
   {
     fillScore(summary, gemini);
+    fillEvalTable(local, gemini);
   }
   for (const result of gemini.results)
   {
@@ -707,13 +715,16 @@ async function stopLive(): Promise<void>
  */
 async function showLastLook(fields: { payee: string; amount: string; account: string }): Promise<void>
 {
+  const amount = displayAmount(fields.amount);
+  required("last-look-heading").textContent = policyId === "supplier" ? "If you paid this invoice" : "If you tapped Confirm";
   const card = required("last-look");
   card.hidden = false;
   card.classList.remove("paused");
-  required("money-token").textContent = fields.amount || "Amount unknown";
+  required("money-token").textContent = amount;
   required("money-payee").textContent = fields.payee || "Payee unknown";
+  required("last-look-account").textContent = fields.account ? `Account: ${fields.account}` : "";
   required("last-look-detail").textContent =
-    `Mock money flow: if Confirm were pressed, ${fields.amount || "an unknown amount"} would go to ${fields.payee || "an unknown payee"}${fields.account ? ` (${fields.account})` : ""}.`;
+    `Mock money flow: ${amount} would go to ${fields.payee || "an unknown payee"}.`;
   required("last-look-result").textContent = "";
   lastLookAction = await openBoundLook(fields);
   lastLookBinding = await bindPaymentAction(lastLookAction);
@@ -753,16 +764,11 @@ async function stopLastLook(): Promise<void>
 async function copySummary(): Promise<void>
 {
   const analysis = currentAnalysis;
-  const text = buildShareSummary({
-    callerIdentity: analysis?.callerIdentity ?? "",
-    requestedAction: analysis?.requestedAction ?? "",
-    statusLine: analysis?.statusLine ?? required("status-line").textContent ?? "",
-    claims: analysis?.claims ?? [],
-  });
+  const text = plainShareNote(analysis);
   try
   {
     await navigator.clipboard.writeText(text);
-    required("summary-status").textContent = "Redacted summary copied.";
+    required("summary-status").textContent = "Note copied. Paste it to someone you trust.";
   }
   catch
   {
@@ -783,13 +789,18 @@ function renderAnalysis(analysis: AnalysisResult): void
   }
   const list = required("ledger");
   list.replaceChildren();
-  required("status-line").textContent = analysis.warning
-    ? "The words do not match what is on the page."
-    : (analysis.statusLine || NO_WARNING_TEXT);
-  required("verification-question").textContent = askBackQuestion();
+  setChecking(false);
+  required("status-line").textContent = verdictStatusLine(analysis);
+  required("verification-question").textContent = askBackQuestion(analysis);
+  required("question-help").hidden = false;
+  required("source-badge").hidden = false;
   required("source-badge").textContent = honestSourceLabel(analysis);
   required("verdict-headline").textContent = verdictHeadline(analysis);
+  required("safe-action").innerHTML = policyId === "supplier"
+    ? "Hang up. Then call the supplier on a number you already have. Do not use a number the caller gave you."
+    : "Hang up. Then call your bank on <strong>159</strong>. Do not use a number the caller gave you.";
   renderMismatches(analysis);
+  showVerdictPage(analysis);
   const warning = required("silent-warning");
   if (analysis.warning)
   {
@@ -894,14 +905,31 @@ function showScreen(name: ScreenName): void
 }
 
 /**
- * @brief Start the staged bank example at the first step.
+ * @brief Start a recorded example at the first step, without a live check.
+ * @param kind Bank or supplier example
  */
-function startExample(): void
+async function startRecordedExample(kind: "bank" | "supplier"): Promise<void>
 {
   resetStage();
-  useExampleDocument();
-  (required("own-caller") as HTMLTextAreaElement).value = EXAMPLE_CALLER;
+  recordedExample = kind;
+  const path = await preferredReplayPath(kind);
+  const run = await fetchReplay(path);
+  recordedLabel = run.kind === "recorded"
+    ? "Example: recorded Gemini check, 31 Dec 2026. The caller is fictional."
+    : "Example: placeholder replay, not a Gemini check. The caller is fictional.";
+  policyId = run.policyId || kind;
+  documentBuffer = run.documentText || documentBuffer;
+  callerBuffer = run.callerText || "";
+  if (run.documentImage)
+  {
+    showDocumentImage(run.documentImage);
+  }
+  (required("own-caller") as HTMLTextAreaElement).value = callerBuffer;
   required("own-document-fields").hidden = true;
+  required("sent-lede").textContent = kind === "supplier"
+    ? "This is the invoice in the example."
+    : "This is the phone screen in the example.";
+  required("sent-caption").textContent = recordedLabel;
   showScreen("sent");
 }
 
@@ -914,6 +942,10 @@ function startOwnCheck(): void
   (required("own-document") as HTMLTextAreaElement).value = "";
   (required("own-caller") as HTMLTextAreaElement).value = "";
   (required("own-photo") as HTMLInputElement).value = "";
+  recordedExample = null;
+  recordedLabel = "";
+  required("live-status").hidden = false;
+  required("sent-lede").textContent = "Add a photo of the letter, text or screen, or type what it says.";
   required("sent-caption").textContent =
     "No picture yet. You can still type what the page says.";
   required("own-document-fields").hidden = false;
@@ -948,6 +980,11 @@ function goToSaying(): void
     required("sent-caption").textContent = "Add a photo, type what the page says, or use the bank example.";
     return;
   }
+  required("saying-lede").textContent = recordedExample
+    ? "This is what the caller in the example says:"
+    : "Type, or read out, what the caller is telling you.";
+  required("speak-now").hidden = recordedExample !== null;
+  required("live-status").hidden = recordedExample !== null;
   showScreen("saying");
 }
 
@@ -964,7 +1001,25 @@ async function checkOwnStory(): Promise<void>
   }
   callerBuffer = callerText;
   showScreen("verdict");
-  required("verdict-headline").textContent = "Checking the story…";
+  setChecking(true);
+  if (recordedExample)
+  {
+    const path = await preferredReplayPath(recordedExample);
+    const run = await fetchReplay(path);
+    if (run.analysis)
+    {
+      renderAnalysis(run.analysis);
+      if (run.analysis.warning || run.analysis.payee || run.analysis.amount)
+      {
+        required("next-steps").hidden = false;
+      }
+      return;
+    }
+    setChecking(false);
+    required("verdict-headline").textContent = "The check could not finish";
+    required("status-line").textContent = "The recorded example could not be loaded. Try again, or check your own call.";
+    return;
+  }
   try
   {
     const response = await fetch("/api/analyse", {
@@ -981,6 +1036,7 @@ async function checkOwnStory(): Promise<void>
     const body = (await response.json()) as { analysis?: AnalysisResult; message?: string };
     if (!response.ok || !body.analysis)
     {
+      setChecking(false);
       required("verdict-headline").textContent = "The check could not finish";
       required("status-line").textContent = quotaMessage(response.status, body.message);
       return;
@@ -993,6 +1049,7 @@ async function checkOwnStory(): Promise<void>
   }
   catch
   {
+    setChecking(false);
     required("verdict-headline").textContent = "The check could not finish";
     required("status-line").textContent = "The checking service was unreachable. Try again, or hang up and call 159 if you are worried.";
   }
@@ -1017,13 +1074,18 @@ async function previewOwnPhoto(): Promise<void>
 /**
  * @brief Give one question the person can ask the caller back.
  */
-function askBackQuestion(): string
+function askBackQuestion(analysis: AnalysisResult | null = currentAnalysis): string
 {
+  const fromModel = analysis?.verificationQuestion?.trim() ?? "";
+  if (fromModel.includes("?"))
+  {
+    return fromModel;
+  }
   if (policyId === "supplier")
   {
-    return "Can I call you back on the number I already have for the supplier?";
+    return "I'll call you back on the number I already have for you. What's your direct line?";
   }
-  return "Can I hang up and call the bank myself on 159?";
+  return "I'm going to hang up and call my bank on 159. Is that OK?";
 }
 
 /**
@@ -1032,19 +1094,20 @@ function askBackQuestion(): string
  */
 function plainMismatch(claim: AnalysisClaim): string
 {
-  if (claim.callerQuote && claim.documentQuote)
+  const explanation = claim.explanation.trim();
+  if (explanation && !explanation.startsWith("Decision 2 scored"))
   {
-    return "These two lines do not say the same thing.";
+    return explanation;
   }
   if (claim.status === "injected")
   {
     return "The page tries to tell this app what to say. That instruction was ignored.";
   }
-  if (claim.documentQuote)
+  if (claim.status === "unsafe")
   {
-    return "The page asks for a payment or a risky step.";
+    return "This is a warning sign, even if the words agree.";
   }
-  return "What they said is a warning sign, even if the page agrees.";
+  return "What they said doesn't match the page.";
 }
 
 /**
@@ -1069,12 +1132,15 @@ function verdictHeadline(analysis: AnalysisResult): string
  */
 function honestSourceLabel(analysis: AnalysisResult): string
 {
+  if (recordedExample)
+  {
+    return "Example: recorded Gemini check, 31 Dec 2026.";
+  }
   if (analysis.source === "gemini")
   {
-    const model = analysis.model ? ` ${analysis.model}` : "";
-    return `Checked with Gemini${model}. This does not mean the call is safe.`;
+    return "Checked by Gemini. This does not mean the call is safe.";
   }
-  return "Checked with the local rules, not Gemini. This does not mean the call is safe.";
+  return "Checked with built-in rules, not Gemini. This does not mean the call is safe.";
 }
 
 /**
@@ -1099,9 +1165,14 @@ function renderMismatches(analysis: AnalysisResult): void
       return true;
     })
     .sort((left, right) => Number(Boolean(right.callerQuote && right.documentQuote)) - Number(Boolean(left.callerQuote && left.documentQuote)));
-  const paired = rows.some((claim) => claim.callerQuote && claim.documentQuote);
-  const shown = (paired ? rows.filter((claim) => claim.callerQuote && claim.documentQuote) : rows).slice(0, 2);
-  if (rows.length === 0)
+  const useful = rows.filter((claim) => !claim.explanation.startsWith("Decision 2 scored"));
+  const secrecy = useful.find((claim) => /secret|accounts team|don't tell/i.test(`${claim.callerQuote} ${claim.explanation}`));
+  const shown = useful.slice(0, 3);
+  if (secrecy && !shown.includes(secrecy))
+  {
+    shown[shown.length - 1] = secrecy;
+  }
+  if (useful.length === 0)
   {
     const item = document.createElement("li");
     item.textContent = "No mismatch stood out in what was checked. This does not mean the call is safe.";
@@ -1304,6 +1375,194 @@ function attachCamera(stream: MediaStream): void
 }
 
 /**
+ * @brief Show or hide the verdict details while a check is running.
+ * @param checking Whether the check is still running
+ */
+function setChecking(checking: boolean): void
+{
+  required("verdict-headline").textContent = checking
+    ? "Checking what they said against the page…"
+    : required("verdict-headline").textContent || "Checking what they said against the page…";
+  if (checking)
+  {
+    required("status-line").textContent = "This usually takes a few seconds.";
+    required("silent-warning").hidden = true;
+    required("verdict-mismatches").replaceChildren();
+    required("verdict-evidence").hidden = true;
+    required("last-look").hidden = true;
+    required("question-heading").parentElement!.hidden = true;
+    required("safe-heading").parentElement!.hidden = true;
+    required("source-badge").hidden = true;
+    required("source-badge").textContent = "";
+    required("next-steps").hidden = true;
+    return;
+  }
+  required("question-heading").parentElement!.hidden = false;
+  required("safe-heading").parentElement!.hidden = false;
+}
+
+/**
+ * @brief Prefer the model's status line, and do not call agreement a mismatch.
+ * @param analysis Analysis result
+ */
+function verdictStatusLine(analysis: AnalysisResult): string
+{
+  if (analysis.statusLine.trim())
+  {
+    return analysis.statusLine;
+  }
+  if (analysis.claims.some((claim) => claim.status === "contradicted"))
+  {
+    return "What they said doesn't match the page.";
+  }
+  if (analysis.warning)
+  {
+    return "They agree with each other, but what they're asking is a warning sign.";
+  }
+  return NO_WARNING_TEXT;
+}
+
+/**
+ * @brief Show the page and the caller's words on the verdict.
+ * @param analysis Analysis result
+ */
+function showVerdictPage(analysis: AnalysisResult): void
+{
+  const evidence = required("verdict-evidence");
+  const image = required("verdict-image") as HTMLImageElement;
+  const pageText = required("verdict-page-text");
+  const source = (required("document-image") as HTMLImageElement).src;
+  const highlight = analysis.claims.find((claim) => claim.box) ?? analysis.claims.find((claim) => claim.callerQuote);
+  const box = highlight?.box ?? null;
+  evidence.hidden = false;
+  if (source && !(required("document-image") as HTMLImageElement).hidden)
+  {
+    image.src = source;
+    image.hidden = false;
+    pageText.hidden = true;
+    image.onload = () =>
+    {
+      window.requestAnimationFrame(() =>
+      {
+        if (box)
+        {
+          drawVerdictBox(box);
+        }
+      });
+    };
+    if (image.complete && box)
+    {
+      window.requestAnimationFrame(() =>
+      {
+        drawVerdictBox(box);
+      });
+    }
+  }
+  else
+  {
+    image.hidden = true;
+    pageText.hidden = false;
+    pageText.textContent = analysis.documentText || documentBuffer;
+  }
+  const quote = required("verdict-caller-quote");
+  const callerQuote = highlight?.callerQuote || callerBuffer;
+  quote.hidden = !callerQuote;
+  quote.textContent = callerQuote ? `They said: “${callerQuote}”` : "";
+}
+
+/**
+ * @brief Draw the quoted document words on the verdict image.
+ * @param box Evidence box on the 0-1000 grid
+ */
+function drawVerdictBox(box: EvidenceBox): void
+{
+  const stage = required("verdict-stage");
+  const canvas = required("verdict-overlay") as HTMLCanvasElement;
+  const image = required("verdict-image") as HTMLImageElement;
+  const stageBox = stage.getBoundingClientRect();
+  const imageBox = image.getBoundingClientRect();
+  const rect = {
+    left: imageBox.left - stageBox.left,
+    top: imageBox.top - stageBox.top,
+    width: imageBox.width,
+    height: imageBox.height,
+  };
+  canvas.width = stage.clientWidth;
+  canvas.height = stage.clientHeight;
+  const context = canvas.getContext("2d");
+  if (!context)
+  {
+    return;
+  }
+  context.clearRect(0, 0, canvas.width, canvas.height);
+  const pad = 14;
+  const x = rect.left + (box.xmin / 1000) * rect.width - pad;
+  const y = rect.top + (box.ymin / 1000) * rect.height - pad;
+  const width = ((box.xmax - box.xmin) / 1000) * rect.width + pad * 2;
+  const height = ((box.ymax - box.ymin) / 1000) * rect.height + pad * 2;
+  context.strokeStyle = "#f3efe6";
+  context.lineWidth = 6;
+  context.strokeRect(x, y, width, height);
+  context.strokeStyle = "#8d241c";
+  context.lineWidth = 3;
+  context.strokeRect(x, y, width, height);
+}
+
+/**
+ * @brief Show an unknown amount in plain words.
+ * @param amount Amount from the check
+ */
+function displayAmount(amount: string): string
+{
+  if (!amount.trim() || /unknown|not stated/i.test(amount))
+  {
+    return "Amount not stated";
+  }
+  return amount;
+}
+
+/**
+ * @brief Build a short note without model names or scores.
+ * @param analysis Analysis result
+ */
+function plainShareNote(analysis: AnalysisResult | null): string
+{
+  const claim = analysis?.claims.find((item) => item.callerQuote || item.documentQuote);
+  const said = claim?.callerQuote || callerBuffer || "something that worried me";
+  const page = claim?.documentQuote || documentBuffer.split("\n")[0] || "the page in front of me";
+  const flagged = analysis ? verdictStatusLine(analysis) : "the story did not hold up";
+  return `I got a call. They said: “${said}”. The page says: “${page}”. Hold the Line flagged: ${flagged}. I'm going to hang up and call 159.`;
+}
+
+/**
+ * @brief Fill the two-column evaluation table.
+ * @param local Regex baseline
+ * @param gemini Measured Gemini results
+ */
+function fillEvalTable(local: EvalResultsFile | null, gemini: EvalResultsFile): void
+{
+  const body = required("eval-table-body");
+  body.replaceChildren();
+  const rows: Array<[string, string, string]> = [
+    ["Scam cases flagged", formatCount(local?.truePositives ?? null), formatCount(gemini.truePositives)],
+    ["Scam cases missed", formatCount(local?.falseNegatives ?? null), formatCount(gemini.falseNegatives)],
+    ["False alarms", formatCount(local?.falseAlarms ?? null), formatCount(gemini.falseAlarms)],
+    ["Genuine calls left calm", formatCount(local?.trueNegatives ?? null), formatCount(gemini.trueNegatives)],
+  ];
+  for (const [label, regex, model] of rows)
+  {
+    const row = document.createElement("tr");
+    for (const value of [label, regex, model])
+    {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.appendChild(cell);
+    }
+    body.appendChild(row);
+  }
+}
+
+/**
  * @brief Reset the stage before a new mode.
  */
 function resetStage(): void
@@ -1319,9 +1578,11 @@ function resetStage(): void
   required("next-steps").hidden = true;
   required("document-image").hidden = true;
   required("ledger").replaceChildren();
-  required("status-line").textContent = "This does not mean a call is safe.";
-  required("source-badge").textContent = "No check has been run yet.";
-  required("verdict-headline").textContent = "Checking the story…";
+  required("status-line").textContent = "This usually takes a few seconds.";
+  required("source-badge").textContent = "";
+  required("source-badge").hidden = true;
+  required("verdict-headline").textContent = "Checking what they said against the page…";
+  required("verdict-evidence").hidden = true;
   required("verdict-mismatches").replaceChildren();
   setCaption("Captions appear here. Warnings stay silent and large.");
 }
