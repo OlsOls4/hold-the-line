@@ -93,6 +93,7 @@
         <h1 id="verdict-headline">Checking what they said against the page…</h1>
         <p id="early-line" class="early-line" hidden></p>
         <p id="provisional-note" class="provisional-note" hidden></p>
+        <p id="elapsed-line" class="elapsed-line" hidden>Elapsed 0.0 s</p>
         <p id="status-line" class="lede">This usually takes a few seconds.</p>
         <p id="silent-warning" class="warning" hidden role="alert">Pause. Do not move money or share a code.</p>
 
@@ -269,7 +270,20 @@ Amount: £2,400.00</textarea>
           <dl id="eval-before" class="eval-summary"></dl>
           <h3>Gemini held-out re-run</h3>
           <dl id="eval-summary" class="eval-summary"></dl>
+          <p id="eval-time-note" class="fine">Mean time to warning is the time to the full verdict.</p>
+          <p id="eval-photo-note" class="fine">On the synthetic photo cases, Gemini received the image and empty document text. The regex baseline still used the typed page text.</p>
           <ol id="eval-scenarios" class="plain-list" hidden></ol>
+          <h3>External held-out set</h3>
+          <p id="eval-external-note" class="fine">This set is separate from the synthetic cases. Each case is staged from a public scam or genuine-contact page.</p>
+          <p id="eval-external-disclosure" class="fine">Loading external evaluation…</p>
+          <table id="eval-external-table" class="eval-table">
+            <thead>
+              <tr><th></th><th>Regex</th><th>Gemini</th></tr>
+            </thead>
+            <tbody id="eval-external-table-body"></tbody>
+          </table>
+          <dl id="eval-external-summary" class="eval-summary"></dl>
+          <ol id="eval-external-sources" class="plain-list"></ol>
         </section>
       </section>
     </main>

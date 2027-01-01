@@ -173,4 +173,9 @@ test("evaluation reports the regex baseline miss", async ({ page }) =>
   await expect(page.locator("#eval-baseline")).toContainText("62");
   await expect(page.locator("#eval-baseline")).toContainText("21");
   await expect(page.locator("#eval-before")).toContainText("Precision");
+  await expect(page.locator("#eval-time-note")).toContainText("full verdict");
+  await expect(page.locator("#eval-photo-note")).toContainText("typed page text");
+  await expect(page.locator("#eval-external-summary")).toContainText("8");
+  await expect(page.locator("#eval-external-sources")).toContainText("takefive-stopfraud.org.uk");
+  await expect(page.locator("#eval-external-sources")).toContainText("gov.uk/guidance/check-if-a-letter-youve-received-from-hmrc-is-genuine");
 });

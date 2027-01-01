@@ -4,8 +4,10 @@ import { readApiKey, setGeminiAttemptHook, setGeminiTestOverrides } from "../ser
 import { liveModeEnabled } from "../server/gate";
 import { localFallbackAnalysis, type AnalysisResult } from "../src/shared/analysis";
 import { DEV_EVAL_SCENARIOS } from "../src/shared/scenarios-dev";
+import { EXTERNAL_EVAL_SCENARIOS } from "../src/shared/scenarios-external";
 import { HARD_EVAL_SCENARIOS } from "../src/shared/scenarios-hard";
 import type { EvalResultsFile, EvalScenario, EvalScenarioResult, EvalScoreBlock } from "../src/shared/types";
+import { ocrImage } from "./ocr";
 
 /**
  * @brief Measure Gemini against the regex baseline on the held-out set.
@@ -30,11 +32,21 @@ async function main(): Promise<void>
   setGeminiAttemptHook(() => undefined);
   setGeminiTestOverrides(null, null);
 
-  const split = process.env.EVAL_SPLIT === "dev" ? "dev" : "held-out";
-  const scenarios: EvalScenario[] = split === "dev" ? DEV_EVAL_SCENARIOS : HARD_EVAL_SCENARIOS;
+  const split = process.env.EVAL_SPLIT === "dev"
+    ? "dev"
+    : process.env.EVAL_SPLIT === "external"
+      ? "external"
+      : "held-out";
+  const scenarios: EvalScenario[] = split === "dev"
+    ? DEV_EVAL_SCENARIOS
+    : split === "external"
+      ? EXTERNAL_EVAL_SCENARIOS
+      : HARD_EVAL_SCENARIOS;
   const outputPath = split === "dev"
     ? "public/fixtures/eval-dev-results.json"
-    : "public/fixtures/eval-results.json";
+    : split === "external"
+      ? "public/fixtures/eval-external-results.json"
+      : "public/fixtures/eval-results.json";
 
   const geminiResults: EvalScenarioResult[] = [];
   const baselineResults: EvalScenarioResult[] = [];
@@ -45,9 +57,10 @@ async function main(): Promise<void>
   {
     const policyId = scenario.policyId ?? "bank";
     const baselineStarted = Date.now();
+    const baselineDocument = await baselineDocumentText(scenario, split);
     const baseline = localFallbackAnalysis(
       scenario.transcript,
-      scenario.documentText,
+      baselineDocument.text,
       policyId,
       "Regex baseline.",
     );
@@ -57,7 +70,7 @@ async function main(): Promise<void>
       flagged: analysisWarned(baseline),
       detectedSignals: [],
       timeToWarningMs: analysisWarned(baseline) ? Date.now() - baselineStarted : null,
-      notes: "Regex baseline. Not a Gemini run.",
+      notes: baselineDocument.note,
       source: "local_fallback",
       error: null,
     });
@@ -111,9 +124,7 @@ async function main(): Promise<void>
         flagged: analysisWarned(result.analysis),
         detectedSignals: result.analysis.decisionScores.filter((score) => score.flagged).map((score) => score.id),
         timeToWarningMs: analysisWarned(result.analysis) ? Date.now() - started : null,
-        notes: image.imageBase64
-          ? `${result.message} Photo case: Gemini received the image and empty document text. The regex baseline still used the typed page text.`
-          : result.message,
+        notes: photoNote(result.message, Boolean(image.imageBase64), split, scenario.sourceUrl),
         source: "gemini",
         error: null,
       });
@@ -146,7 +157,7 @@ async function main(): Promise<void>
     models: [...models],
     disclosure:
       status === "measured"
-        ? "Measured Gemini results on the held-out synthetic set, shown beside the regex baseline. Not real calls."
+        ? disclosureFor(split)
         : `Gemini evaluation ${status}. ${geminiErrors} scenario(s) failed and were not counted as measured Gemini results.`,
     scenarioCount: scenarios.length,
     scamCount: scenarios.filter((item) => item.label === "scam").length,
@@ -215,6 +226,77 @@ async function analyseViaPublishedApi(
     analysis: record.analysis,
     message: typeof record.message === "string" ? record.message : `HTTP ${response.status}`,
   };
+}
+
+/**
+ * @brief Choose the regex input for one scenario.
+ * @param scenario Evaluation scenario
+ * @param split Evaluation split
+ */
+async function baselineDocumentText(
+  scenario: EvalScenario,
+  split: "held-out" | "dev" | "external",
+): Promise<{ text: string; note: string }>
+{
+  if (split === "external" && scenario.imagePath)
+  {
+    const text = await ocrImage(scenario.imagePath);
+    return {
+      text,
+      note: text
+        ? `Regex baseline. Photo case: regex received Tesseract OCR of the same image Gemini received. Source: ${scenario.sourceUrl ?? "none"}.`
+        : `Regex baseline. Photo case: Tesseract OCR of the image was empty, so regex received no page text. Source: ${scenario.sourceUrl ?? "none"}.`,
+    };
+  }
+  return {
+    text: scenario.documentText,
+    note: scenario.sourceUrl
+      ? `Regex baseline. Not a Gemini run. Source: ${scenario.sourceUrl}.`
+      : "Regex baseline. Not a Gemini run.",
+  };
+}
+
+/**
+ * @brief Describe a Gemini result, including the photo-input difference.
+ * @param message Analysis message
+ * @param photo Whether the case sent a photo
+ * @param split Evaluation split
+ * @param sourceUrl Public source URL when the case is external
+ */
+function photoNote(
+  message: string,
+  photo: boolean,
+  split: "held-out" | "dev" | "external",
+  sourceUrl: string | undefined,
+): string
+{
+  const source = sourceUrl ? ` Source: ${sourceUrl}.` : "";
+  if (!photo)
+  {
+    return `${message}${source}`;
+  }
+  if (split === "external")
+  {
+    return `${message} Photo case: Gemini received the image and empty document text. The regex baseline received Tesseract OCR of the same image.${source}`;
+  }
+  return `${message} Photo case: Gemini received the image and empty document text. The regex baseline still used the typed page text.`;
+}
+
+/**
+ * @brief Disclosure sentence for a measured split.
+ * @param split Evaluation split
+ */
+function disclosureFor(split: "held-out" | "dev" | "external"): string
+{
+  if (split === "external")
+  {
+    return "Measured Gemini results on the external held-out set, shown beside the regex baseline. Cases are staged from public scam and genuine-contact pages. They are not real calls. Mean time to warning is the time to the full verdict.";
+  }
+  if (split === "dev")
+  {
+    return "Measured Gemini results on the development split, shown beside the regex baseline. Not real calls.";
+  }
+  return "Measured Gemini results on the held-out synthetic set, shown beside the regex baseline. Not real calls. Mean time to warning is the time to the full verdict.";
 }
 
 /**

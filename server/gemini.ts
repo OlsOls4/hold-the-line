@@ -100,6 +100,7 @@ export function readApiKey(): string | null
   return key ? key : null;
 }
 
+
 /**
  * @brief Create a Gemini client that never leaves the server.
  * @param apiKey Server-side API key
@@ -512,6 +513,7 @@ export async function crossCheckCall(
   documentText: string,
   imageBase64?: string,
   imageMime?: string,
+  onPartial?: (raw: string) => void,
 ): Promise<CrossCheckResult>
 {
   if (crossCheckOverride)
@@ -553,21 +555,24 @@ export async function crossCheckCall(
           ]
         : prompt;
 
-      const interaction = await client.interactions.create({
+      const request = {
         model,
         input,
-        store: false,
+        store: false as const,
         system_instruction: ANALYSE_SYSTEM_INSTRUCTION,
         response_format: {
           type: "text" as const,
-          mime_type: "application/json",
+          mime_type: "application/json" as const,
           schema: analysisSchema(),
         },
-        api_version: "v1beta",
-      });
+        api_version: "v1beta" as const,
+      };
+      const outputText = onPartial
+        ? await readCrossCheckStream(client, request, onPartial)
+        : await readCrossCheckOnce(client, request);
 
       return {
-        draft: parseAnalysisJson(interaction.output_text ?? ""),
+        draft: parseAnalysisJson(outputText),
         model,
         latencyMs: Date.now() - started,
         attempts,
@@ -676,6 +681,20 @@ function errorText(error: unknown): string
   return String(error);
 }
 
+interface CrossCheckRequest
+{
+  model: string;
+  input: string | Array<{ type: "text"; text: string } | { type: "image"; data: string; mime_type: string }>;
+  store: false;
+  system_instruction: string;
+  response_format: {
+    type: "text";
+    mime_type: "application/json";
+    schema: Record<string, unknown>;
+  };
+  api_version: "v1beta";
+}
+
 /**
  * @brief Notify the budget hook before an upstream attempt.
  */
@@ -758,4 +777,78 @@ function normaliseImageMime(mime: string | undefined): string
     return mime;
   }
   return "image/jpeg";
+}
+
+/**
+ * @brief Run the cross-check and return the completed JSON text.
+ * @param client Gemini client
+ * @param request Cross-check request
+ */
+async function readCrossCheckOnce(client: GoogleGenAI, request: CrossCheckRequest): Promise<string>
+{
+  const interaction = await client.interactions.create(request);
+  return interaction.output_text ?? "";
+}
+
+/**
+ * @brief Stream the cross-check and report partial JSON as it arrives.
+ * @param client Gemini client
+ * @param request Cross-check request
+ * @param onPartial Called with the accumulated JSON text
+ */
+async function readCrossCheckStream(
+  client: GoogleGenAI,
+  request: CrossCheckRequest,
+  onPartial: (raw: string) => void,
+): Promise<string>
+{
+  const stream = await client.interactions.create({
+    ...request,
+    stream: true,
+  });
+  let raw = "";
+  for await (const event of stream)
+  {
+    const piece = streamEventText(event);
+    if (!piece)
+    {
+      continue;
+    }
+    raw = piece.complete ? piece.text : `${raw}${piece.text}`;
+    if (raw)
+    {
+      onPartial(raw);
+    }
+  }
+  if (!raw.trim())
+  {
+    throw new Error("Gemini stream returned no analysis text.");
+  }
+  return raw;
+}
+
+/**
+ * @brief Pull text from one streamed interaction event.
+ * @param event Stream event
+ */
+function streamEventText(event: unknown): { text: string; complete: boolean } | null
+{
+  if (!event || typeof event !== "object")
+  {
+    return null;
+  }
+  const record = event as {
+    event_type?: unknown;
+    delta?: { type?: unknown; text?: unknown };
+    interaction?: { output_text?: unknown };
+  };
+  if (record.event_type === "step.delta" && record.delta?.type === "text" && typeof record.delta.text === "string")
+  {
+    return { text: record.delta.text, complete: false };
+  }
+  if (record.event_type === "interaction.completed" && typeof record.interaction?.output_text === "string")
+  {
+    return { text: record.interaction.output_text, complete: true };
+  }
+  return null;
 }

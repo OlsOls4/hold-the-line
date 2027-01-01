@@ -610,6 +610,10 @@ async function handleAnalyseStream(req: IncomingMessage, res: ServerResponse): P
     {
       res.write(`event: early\ndata: ${JSON.stringify(early)}\n\n`);
     },
+    (evidence) =>
+    {
+      res.write(`event: evidence\ndata: ${JSON.stringify(evidence)}\n\n`);
+    },
   );
   res.write(`event: final\ndata: ${JSON.stringify(result)}\n\n`);
   res.end();

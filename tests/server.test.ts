@@ -105,6 +105,7 @@ describe("HTTP analysis routes", () =>
     expect(buffer).toContain("Early signs:");
     expect(buffer).toContain("event: provisional");
     expect(buffer).toContain("Provisional local check");
+    expect(buffer).not.toContain("still running");
     expect(buffer).not.toContain("Checking... early signs:");
     expect(buffer).not.toMatch(/call is safe(?!\.)/);
     expect(sawFinal).toBe(true);

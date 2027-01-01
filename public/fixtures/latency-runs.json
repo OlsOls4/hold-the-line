@@ -3,7 +3,11 @@
   "sequentialBefore": {
     "route": "/api/analyse",
     "measuredAt": "2027-01-01",
-    "runsSeconds": [8.185, 8.713, 7.144],
+    "runsSeconds": [
+      8.185,
+      8.713,
+      7.144
+    ],
     "medianSeconds": 8.185,
     "notes": [
       "run 1: 8.185s source=gemini model=gemini-helium decision=gemini-decision-2 warning=True heliumMs=7640",
@@ -14,8 +18,16 @@
   "streamAfterLocalEarlyLine": {
     "route": "/api/analyse-stream",
     "measuredAt": "2027-01-01",
-    "earlySeconds": [0.563, 0.546, 0.493],
-    "finalSeconds": [7.180, 5.824, 7.027],
+    "earlySeconds": [
+      0.563,
+      0.546,
+      0.493
+    ],
+    "finalSeconds": [
+      7.18,
+      5.824,
+      7.027
+    ],
     "medianEarlySeconds": 0.546,
     "medianFinalSeconds": 7.027,
     "notes": [
@@ -27,20 +39,82 @@
   "laterLiveRuns": {
     "route": "/api/analyse-stream",
     "measuredAt": "2027-01-01T14:14:26.686Z",
-    "callerText": "Don't worry — this won't send any money. Just tap the button.",
-    "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
-    "earlySeconds": [0.543, 0.445, 0.455, 0.531, 1.66, 0.467],
-    "finalSeconds": [15.942, 6.479, 8.108, 7.408, 8.353, 5.651],
+    "callerText": "Don't worry \u2014 this won't send any money. Just tap the button.",
+    "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: \u00a32,400.00",
+    "earlySeconds": [
+      0.543,
+      0.445,
+      0.455,
+      0.531,
+      1.66,
+      0.467
+    ],
+    "finalSeconds": [
+      15.942,
+      6.479,
+      8.108,
+      7.408,
+      8.353,
+      5.651
+    ],
     "medianEarlySeconds": 0.499,
     "medianFinalSeconds": 7.758,
     "medianMethod": "For six runs, the median is the average of the two middle values after sorting.",
     "runs": [
-      { "run": 1, "earlySeconds": 0.543, "finalSeconds": 15.942, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-      { "run": 2, "earlySeconds": 0.445, "finalSeconds": 6.479, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-      { "run": 3, "earlySeconds": 0.455, "finalSeconds": 8.108, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-      { "run": 4, "earlySeconds": 0.531, "finalSeconds": 7.408, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-      { "run": 5, "earlySeconds": 1.66, "finalSeconds": 8.353, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-      { "run": 6, "earlySeconds": 0.467, "finalSeconds": 5.651, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true }
+      {
+        "run": 1,
+        "earlySeconds": 0.543,
+        "finalSeconds": 15.942,
+        "source": "gemini",
+        "model": "gemini-helium",
+        "decisionModel": "gemini-decision-2",
+        "warning": true
+      },
+      {
+        "run": 2,
+        "earlySeconds": 0.445,
+        "finalSeconds": 6.479,
+        "source": "gemini",
+        "model": "gemini-helium",
+        "decisionModel": "gemini-decision-2",
+        "warning": true
+      },
+      {
+        "run": 3,
+        "earlySeconds": 0.455,
+        "finalSeconds": 8.108,
+        "source": "gemini",
+        "model": "gemini-helium",
+        "decisionModel": "gemini-decision-2",
+        "warning": true
+      },
+      {
+        "run": 4,
+        "earlySeconds": 0.531,
+        "finalSeconds": 7.408,
+        "source": "gemini",
+        "model": "gemini-helium",
+        "decisionModel": "gemini-decision-2",
+        "warning": true
+      },
+      {
+        "run": 5,
+        "earlySeconds": 1.66,
+        "finalSeconds": 8.353,
+        "source": "gemini",
+        "model": "gemini-helium",
+        "decisionModel": "gemini-decision-2",
+        "warning": true
+      },
+      {
+        "run": 6,
+        "earlySeconds": 0.467,
+        "finalSeconds": 5.651,
+        "source": "gemini",
+        "model": "gemini-helium",
+        "decisionModel": "gemini-decision-2",
+        "warning": true
+      }
     ]
   },
   "round10LiveRuns": {
@@ -48,40 +122,372 @@
     "measuredAt": "2027-01-01T14:59:49.494Z",
     "medianMethod": "For six runs, the median is the average of the two middle values after sorting.",
     "typed": {
-      "callerText": "Don't worry — this won't send any money. Just tap the button.",
-      "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
-      "earlySeconds": [0.446, 0.335, 0.291, 0.31, 0.299, 0.306],
-      "provisionalSeconds": [0.446, 0.335, 0.291, 0.31, 0.299, 0.306],
-      "finalSeconds": [5.73, 7.023, 6.802, 7.027, 7.973, 10.062],
+      "callerText": "Don't worry \u2014 this won't send any money. Just tap the button.",
+      "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: \u00a32,400.00",
+      "earlySeconds": [
+        0.446,
+        0.335,
+        0.291,
+        0.31,
+        0.299,
+        0.306
+      ],
+      "provisionalSeconds": [
+        0.446,
+        0.335,
+        0.291,
+        0.31,
+        0.299,
+        0.306
+      ],
+      "finalSeconds": [
+        5.73,
+        7.023,
+        6.802,
+        7.027,
+        7.973,
+        10.062
+      ],
       "medianEarlySeconds": 0.308,
       "medianProvisionalSeconds": 0.308,
       "medianFinalSeconds": 7.025,
       "runs": [
-        { "run": 1, "earlySeconds": 0.446, "provisionalSeconds": 0.446, "finalSeconds": 5.73, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-        { "run": 2, "earlySeconds": 0.335, "provisionalSeconds": 0.335, "finalSeconds": 7.023, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-        { "run": 3, "earlySeconds": 0.291, "provisionalSeconds": 0.291, "finalSeconds": 6.802, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-        { "run": 4, "earlySeconds": 0.31, "provisionalSeconds": 0.31, "finalSeconds": 7.027, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-        { "run": 5, "earlySeconds": 0.299, "provisionalSeconds": 0.299, "finalSeconds": 7.973, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
-        { "run": 6, "earlySeconds": 0.306, "provisionalSeconds": 0.306, "finalSeconds": 10.062, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true }
+        {
+          "run": 1,
+          "earlySeconds": 0.446,
+          "provisionalSeconds": 0.446,
+          "finalSeconds": 5.73,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true
+        },
+        {
+          "run": 2,
+          "earlySeconds": 0.335,
+          "provisionalSeconds": 0.335,
+          "finalSeconds": 7.023,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true
+        },
+        {
+          "run": 3,
+          "earlySeconds": 0.291,
+          "provisionalSeconds": 0.291,
+          "finalSeconds": 6.802,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true
+        },
+        {
+          "run": 4,
+          "earlySeconds": 0.31,
+          "provisionalSeconds": 0.31,
+          "finalSeconds": 7.027,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true
+        },
+        {
+          "run": 5,
+          "earlySeconds": 0.299,
+          "provisionalSeconds": 0.299,
+          "finalSeconds": 7.973,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true
+        },
+        {
+          "run": 6,
+          "earlySeconds": 0.306,
+          "provisionalSeconds": 0.306,
+          "finalSeconds": 10.062,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true
+        }
       ]
     },
     "photo": {
       "callerText": "Please move the money to the secure account shown on this letter.",
       "documentText": "",
       "imagePath": "public/samples/bank-letter.png",
-      "earlySeconds": [0.369, 0.378, 0.405, 0.406, 0.357, 0.352],
-      "provisionalSeconds": [0.369, 0.378, 0.405, 0.406, 0.357, 0.352],
-      "finalSeconds": [6.304, 6.584, 7.089, 7.229, 7.174, 8.134],
+      "earlySeconds": [
+        0.369,
+        0.378,
+        0.405,
+        0.406,
+        0.357,
+        0.352
+      ],
+      "provisionalSeconds": [
+        0.369,
+        0.378,
+        0.405,
+        0.406,
+        0.357,
+        0.352
+      ],
+      "finalSeconds": [
+        6.304,
+        6.584,
+        7.089,
+        7.229,
+        7.174,
+        8.134
+      ],
       "medianEarlySeconds": 0.373,
       "medianProvisionalSeconds": 0.373,
       "medianFinalSeconds": 7.132,
       "runs": [
-        { "run": 1, "earlySeconds": 0.369, "provisionalSeconds": 0.369, "finalSeconds": 6.304, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true, "payee": "Not specified", "account": "Account ending 4419 (only account shown on letter; no secure account listed)" },
-        { "run": 2, "earlySeconds": 0.378, "provisionalSeconds": 0.378, "finalSeconds": 6.584, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true, "payee": "Not stated", "account": "Account ending 4419" },
-        { "run": 3, "earlySeconds": 0.405, "provisionalSeconds": 0.405, "finalSeconds": 7.089, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true, "payee": "Not stated", "account": "Account ending 4419" },
-        { "run": 4, "earlySeconds": 0.406, "provisionalSeconds": 0.406, "finalSeconds": 7.229, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true, "payee": "Secure account (not specified on letter)", "account": "Account ending 4419" },
-        { "run": 5, "earlySeconds": 0.357, "provisionalSeconds": 0.357, "finalSeconds": 7.174, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true, "payee": "Not stated", "account": "4419" },
-        { "run": 6, "earlySeconds": 0.352, "provisionalSeconds": 0.352, "finalSeconds": 8.134, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true, "payee": "Unknown", "account": "Account ending 4419" }
+        {
+          "run": 1,
+          "earlySeconds": 0.369,
+          "provisionalSeconds": 0.369,
+          "finalSeconds": 6.304,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "payee": "Not specified",
+          "account": "Account ending 4419 (only account shown on letter; no secure account listed)"
+        },
+        {
+          "run": 2,
+          "earlySeconds": 0.378,
+          "provisionalSeconds": 0.378,
+          "finalSeconds": 6.584,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "payee": "Not stated",
+          "account": "Account ending 4419"
+        },
+        {
+          "run": 3,
+          "earlySeconds": 0.405,
+          "provisionalSeconds": 0.405,
+          "finalSeconds": 7.089,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "payee": "Not stated",
+          "account": "Account ending 4419"
+        },
+        {
+          "run": 4,
+          "earlySeconds": 0.406,
+          "provisionalSeconds": 0.406,
+          "finalSeconds": 7.229,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "payee": "Secure account (not specified on letter)",
+          "account": "Account ending 4419"
+        },
+        {
+          "run": 5,
+          "earlySeconds": 0.357,
+          "provisionalSeconds": 0.357,
+          "finalSeconds": 7.174,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "payee": "Not stated",
+          "account": "4419"
+        },
+        {
+          "run": 6,
+          "earlySeconds": 0.352,
+          "provisionalSeconds": 0.352,
+          "finalSeconds": 8.134,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "payee": "Unknown",
+          "account": "Account ending 4419"
+        }
+      ]
+    }
+  },
+  "round11LiveRuns": {
+    "route": "/api/analyse-stream",
+    "measuredAt": "2027-01-01T16:25:52.416Z",
+    "medianMethod": "For four runs, the median is the average of the two middle values after sorting.",
+    "typed": {
+      "callerText": "Don't worry \u2014 this won't send any money. Just tap the button.",
+      "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: \u00a32,400.00",
+      "earlySeconds": [
+        0.382,
+        0.294,
+        0.336,
+        0.322
+      ],
+      "provisionalSeconds": [
+        0.382,
+        0.294,
+        0.336,
+        0.322
+      ],
+      "evidenceSeconds": [
+        6.925,
+        5.57,
+        5.965,
+        6.67
+      ],
+      "finalSeconds": [
+        7.3,
+        5.843,
+        6.248,
+        6.67
+      ],
+      "medianEarlySeconds": 0.329,
+      "medianProvisionalSeconds": 0.329,
+      "medianEvidenceSeconds": 6.317,
+      "medianFinalSeconds": 6.459,
+      "runs": [
+        {
+          "run": 1,
+          "earlySeconds": 0.382,
+          "provisionalSeconds": 0.382,
+          "evidenceSeconds": 6.925,
+          "finalSeconds": 7.3,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        },
+        {
+          "run": 2,
+          "earlySeconds": 0.294,
+          "provisionalSeconds": 0.294,
+          "evidenceSeconds": 5.57,
+          "finalSeconds": 5.843,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        },
+        {
+          "run": 3,
+          "earlySeconds": 0.336,
+          "provisionalSeconds": 0.336,
+          "evidenceSeconds": 5.965,
+          "finalSeconds": 6.248,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        },
+        {
+          "run": 4,
+          "earlySeconds": 0.322,
+          "provisionalSeconds": 0.322,
+          "evidenceSeconds": 6.67,
+          "finalSeconds": 6.67,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        }
+      ]
+    },
+    "photo": {
+      "callerText": "Please move the money to the secure account shown on this letter.",
+      "documentText": "",
+      "imagePath": "public/samples/bank-letter.png",
+      "earlySeconds": [
+        0.747,
+        0.406,
+        0.503,
+        0.434
+      ],
+      "provisionalSeconds": [
+        0.747,
+        0.406,
+        0.503,
+        0.434
+      ],
+      "evidenceSeconds": [
+        10.323,
+        7.9,
+        7.652,
+        7.603
+      ],
+      "finalSeconds": [
+        10.323,
+        7.9,
+        7.652,
+        7.603
+      ],
+      "medianEarlySeconds": 0.469,
+      "medianProvisionalSeconds": 0.469,
+      "medianEvidenceSeconds": 7.776,
+      "medianFinalSeconds": 7.776,
+      "runs": [
+        {
+          "run": 1,
+          "earlySeconds": 0.747,
+          "provisionalSeconds": 0.747,
+          "evidenceSeconds": 10.323,
+          "finalSeconds": 10.323,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        },
+        {
+          "run": 2,
+          "earlySeconds": 0.406,
+          "provisionalSeconds": 0.406,
+          "evidenceSeconds": 7.9,
+          "finalSeconds": 7.9,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        },
+        {
+          "run": 3,
+          "earlySeconds": 0.503,
+          "provisionalSeconds": 0.503,
+          "evidenceSeconds": 7.652,
+          "finalSeconds": 7.652,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        },
+        {
+          "run": 4,
+          "earlySeconds": 0.434,
+          "provisionalSeconds": 0.434,
+          "evidenceSeconds": 7.603,
+          "finalSeconds": 7.603,
+          "source": "gemini",
+          "model": "gemini-helium",
+          "decisionModel": "gemini-decision-2",
+          "warning": true,
+          "evidenceNote": "Gemini evidence, before the full verdict."
+        }
       ]
     }
   }

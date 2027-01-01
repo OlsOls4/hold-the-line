@@ -24,6 +24,7 @@ export interface ShotSession
   id: string;
   baseUrl?: string;
   enlargeDocument?: boolean;
+  compactLayout?: boolean;
   actions: ShotAction[];
 }
 

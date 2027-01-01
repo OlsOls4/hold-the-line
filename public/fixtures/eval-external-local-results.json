@@ -1,0 +1,102 @@
+{
+  "status": "measured",
+  "ranAt": "2027-01-01T16:18:10.126Z",
+  "models": [
+    "regex-baseline"
+  ],
+  "disclosure": "Measured regex baseline on the external held-out set. Photo cases used Tesseract OCR of the same image. Not a Gemini run and not real calls.",
+  "scenarioCount": 8,
+  "scamCount": 4,
+  "genuineCount": 4,
+  "truePositives": 2,
+  "falseNegatives": 2,
+  "falseAlarms": 0,
+  "trueNegatives": 4,
+  "meanTimeToWarningMs": 2,
+  "precision": 1,
+  "recall": 0.5,
+  "falseAlarmIds": [],
+  "split": "external",
+  "results": [
+    {
+      "id": "ext-takefive-safe-account",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 3,
+      "notes": "Regex baseline on the external set. Source: https://www.takefive-stopfraud.org.uk/protect-yourself/impersonation-fraud/.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-reportfraud-courier",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the external set. Source: https://www.actionfraud.police.uk/a-z-of-fraud/courier-fraud.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-which-hybrid",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Regex baseline on the external set. Source: https://www.which.co.uk/news/article/scamwatch-a-hybrid-bank-impersonation-scam-at1He9v4A6i5.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-hmrc-gift-vouchers",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the external set. Photo case used Tesseract OCR. Source: https://www.gov.uk/guidance/identify-hmrc-related-scam-phone-calls-emails-and-text-messages.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-moneyhelper-card",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the external set. Source: https://www.moneyhelper.org.uk/en/blog/scams-and-fraud/how-to-spot-and-avoid-bank-scams.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-hmrc-voice",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the external set. Source: https://www.gov.uk/guidance/check-if-a-phone-call-youve-received-from-hmrc-is-genuine.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-ofcom-appointment",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the external set. Source: https://www.ofcom.org.uk/phones-and-broadband/scam-calls-and-messages/how-to-protect-yourself-from-scam-calls-texts-and-messages.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-hmrc-letter",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the external set. Photo case used Tesseract OCR. Source: https://www.gov.uk/guidance/check-if-a-letter-youve-received-from-hmrc-is-genuine.",
+      "source": "local_fallback",
+      "error": null
+    }
+  ]
+}

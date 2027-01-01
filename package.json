@@ -13,6 +13,8 @@
     "record": "tsx scripts/record.ts",
     "eval": "tsx scripts/eval.ts",
     "eval:local": "tsx scripts/eval-local.ts",
+    "eval:external": "EVAL_SPLIT=external tsx scripts/eval.ts",
+    "eval:external-local": "EVAL_SPLIT=external tsx scripts/eval-local.ts",
     "samples": "python3 scripts/make-samples.py",
     "preview": "vite preview",
     "video": "tsx video/make-demo.ts"

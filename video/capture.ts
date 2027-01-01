@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import type { CaptureMarker, CaptureResult, ShotAction, ShotList, ShotSession } from "./types";
@@ -14,10 +14,16 @@ export async function captureSessions(shot: ShotList): Promise<CaptureResult[]>
   await mkdir(join(WORK, "raw"), { recursive: true });
   const browser = await chromium.launch({ headless: true });
   const results: CaptureResult[] = [];
+  const only = requestedSessions();
   try
   {
     for (const session of shot.sessions)
     {
+      if (only && !only.has(session.id))
+      {
+        results.push(await readSavedCapture(session.id));
+        continue;
+      }
       results.push(await captureSession(browser, shot, session));
     }
   }
@@ -49,6 +55,10 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
   {
     await enlargeDemoDocument(page);
   }
+  if (session.compactLayout)
+  {
+    await compactDemoLayout(page);
+  }
   const started = Date.now();
   const markers: CaptureMarker[] = [];
   const baseUrl = session.baseUrl || shot.baseUrl;
@@ -61,6 +71,10 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
       if (session.enlargeDocument)
       {
         await enlargeDemoDocument(page);
+      }
+      if (session.compactLayout)
+      {
+        await compactDemoLayout(page);
       }
     }
   }
@@ -127,6 +141,12 @@ async function runAction(
   }
   if (action.op === "scroll")
   {
+    if (action.value)
+    {
+      await page.evaluate((amount) => window.scrollBy(0, Number(amount)), action.value);
+      await page.waitForTimeout(250);
+      return;
+    }
     await smoothScrollTo(page, requiredSelector(action));
     return;
   }
@@ -262,6 +282,86 @@ async function installDemoCursor(page: Page): Promise<void>
 }
 
 /**
+ * @brief Session ids named by CAPTURE_SESSIONS, or null to record every session.
+ */
+function requestedSessions(): Set<string> | null
+{
+  const raw = process.env.CAPTURE_SESSIONS?.trim();
+  if (!raw)
+  {
+    return null;
+  }
+  return new Set(raw.split(",").map((item) => item.trim()).filter((item) => item.length > 0));
+}
+
+/**
+ * @brief Reuse the latest recording and markers for a session that is not being recaptured.
+ * @param sessionId Session id
+ */
+async function readSavedCapture(sessionId: string): Promise<CaptureResult>
+{
+  const rawDir = join(WORK, "raw", sessionId);
+  const names = (await readdir(rawDir)).filter((name) => name.endsWith(".webm"));
+  const first = names[0];
+  if (!first)
+  {
+    throw new Error(`No saved capture for session ${sessionId}.`);
+  }
+  let videoPath = join(rawDir, first);
+  let newest = 0;
+  for (const name of names)
+  {
+    const path = join(rawDir, name);
+    const info = await stat(path);
+    if (info.mtimeMs >= newest)
+    {
+      newest = info.mtimeMs;
+      videoPath = path;
+    }
+  }
+  const markerRaw = await readFile(join(WORK, `${sessionId}.markers.json`), "utf8");
+  const markers = JSON.parse(markerRaw) as CaptureMarker[];
+  return { sessionId, videoPath, markers };
+}
+
+/**
+ * @brief Tighten the live check so the headline, elapsed seconds and evidence rows stay in frame.
+ * @param page Playwright page
+ */
+async function compactDemoLayout(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    if (!document.getElementById("demo-compact-layout"))
+    {
+      const style = document.createElement("style");
+      style.id = "demo-compact-layout";
+      style.textContent = [
+        ".mast { display: none !important; }",
+        "main { padding-top: 0.35rem !important; }",
+        "#verdict-headline { margin-top: 0.15rem !important; }",
+        ".early-line { margin-bottom: 0.3rem !important; }",
+        ".provisional-note { margin-bottom: 0.3rem !important; }",
+        "#elapsed-line { margin-bottom: 0.3rem !important; }",
+        "#verdict-headline { font-size: 2.15rem !important; }",
+        "#verdict-page-text { font-size: 1.1rem !important; line-height: 1.28 !important; padding: 0.45rem 0.7rem !important; }",
+        ".mismatches { margin: 0.25rem 0 !important; }",
+        ".mismatches li { margin: 0 0 0.28rem !important; padding: 0.18rem 0 0.18rem 0.65rem !important; font-size: 0.98rem !important; }",
+        ".caller-beside { margin-top: 0.2rem !important; }",
+      ].join("\n");
+      document.head.appendChild(style);
+    }
+    for (const paragraph of document.querySelectorAll("#screen-verdict p"))
+    {
+      if ((paragraph.textContent || "").includes("usually takes"))
+      {
+        paragraph.setAttribute("hidden", "true");
+      }
+    }
+  });
+}
+
+/**
  * @brief Enlarge the poisoned-letter text so both lines stay readable.
  * @param page Playwright page
  */
@@ -272,26 +372,37 @@ async function enlargeDemoDocument(page: Page): Promise<void>
     const slip = document.getElementById("verdict-page-text");
     if (slip)
     {
-      slip.style.fontSize = "2.15rem";
-      slip.style.lineHeight = "1.45";
-      slip.style.padding = "1.6rem 1.8rem";
-      slip.style.maxWidth = "46rem";
+      slip.style.fontSize = "1.35rem";
+      slip.style.lineHeight = "1.35";
+      slip.style.padding = "0.8rem 1rem";
+      slip.style.maxWidth = "36rem";
       slip.style.fontWeight = "700";
+      slip.style.whiteSpace = "pre-wrap";
     }
     for (const id of ["verdict-image", "document-image"])
     {
       const image = document.getElementById(id);
       if (image)
       {
-        image.style.minWidth = "28rem";
-        image.style.maxHeight = "42rem";
-        image.style.width = "28rem";
+        image.style.minWidth = "22rem";
+        image.style.maxHeight = "26rem";
+        image.style.width = "22rem";
       }
     }
     const early = document.getElementById("early-line");
     if (early)
     {
-      early.style.fontSize = "1.85rem";
+      early.style.fontSize = "1.55rem";
+    }
+    const elapsed = document.getElementById("elapsed-line");
+    if (elapsed)
+    {
+      elapsed.style.fontSize = "1.45rem";
+    }
+    const mismatches = document.getElementById("verdict-mismatches");
+    if (mismatches)
+    {
+      mismatches.style.fontSize = "1.05rem";
     }
   });
 }

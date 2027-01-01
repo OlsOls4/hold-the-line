@@ -141,6 +141,13 @@ h3 {
   line-height: 1.4;
 }
 
+.elapsed-line {
+  margin: 0 0 0.8rem;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
 .fine,
 .muted {
   color: var(--muted);
