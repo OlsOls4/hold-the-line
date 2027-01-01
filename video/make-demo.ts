@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { captureSessions } from "./capture";
 import { composeDemo, probeDuration } from "./compose";
@@ -20,8 +20,18 @@ async function main(): Promise<void>
     ? "Replay fixtures are placeholders. The draft will carry a PLACEHOLDER RUN watermark."
     : "Recorded Gemini fixtures found. The draft will not carry the placeholder watermark.");
   const captures = await captureSessions(shot);
-  const narration = await narrateDemo(shot);
-  console.log(`Narration used ${narration.model} with ${narration.clips.length} lines.`);
+  const narrationPath = join(import.meta.dirname, "work", "narration.wav");
+  const narrationMeta = join(import.meta.dirname, "work", "narration.json");
+  if (await fileExists(narrationPath) && await fileExists(narrationMeta))
+  {
+    const saved = JSON.parse(await readFile(narrationMeta, "utf8")) as { model?: string; clips?: unknown[] };
+    console.log(`Reusing narration from ${saved.model ?? "saved clips"} with ${saved.clips?.length ?? 0} lines.`);
+  }
+  else
+  {
+    const narration = await narrateDemo(shot);
+    console.log(`Narration used ${narration.model} with ${narration.clips.length} lines.`);
+  }
   const output = await composeDemo(shot, captures, copy);
   const duration = await probeDuration(output);
   console.log(`Wrote ${output} (${duration.toFixed(2)} s)`);
@@ -54,6 +64,23 @@ async function readShotList(): Promise<ShotList>
     throw new Error(`Shot list plans ${planned.toFixed(1)} s, outside ${shot.targetMinSeconds}-${shot.targetMaxSeconds} s.`);
   }
   return shot;
+}
+
+/**
+ * @brief True when a path already exists.
+ * @param path File path
+ */
+async function fileExists(path: string): Promise<boolean>
+{
+  try
+  {
+    await access(path);
+    return true;
+  }
+  catch
+  {
+    return false;
+  }
 }
 
 /**

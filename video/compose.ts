@@ -232,7 +232,7 @@ async function burnCaptions(input: string, assPath: string, output: string, shot
     "-i", bed,
     "-i", narration,
     "-filter_complex",
-    "[0]volume=0.22[bed];[1]volume=1.35[voice];[bed][voice]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.95",
+    "[0]volume=0.22[bed];[1]volume=0.88[voice];[bed][voice]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.89:attack=5:release=50",
     mixed,
   ]);
   await run("ffmpeg", [

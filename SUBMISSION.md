@@ -51,6 +51,7 @@ Communities and daily life
 - `gemini-helium` — structured cross-check, quotes and boxes
 - `gemini-decision-2` — calibrated yes/no scam-signal scores
 - `gemini-transcribe-live-1` — Live API transcription
+- `gemini-3.8-flash-tts` — calm British demo narration, voice Kore, `en-GB`
 - Cross-check fallbacks: `gemini-3.5-flash-lite`, `gemini-4-hydrogen`, `gemini-3.8-flash`
 - Decision fallback: `gemini-decision-1`
 - `@google/genai`, TypeScript, Vite, Vitest, Playwright, Node 22
@@ -66,9 +67,9 @@ https://github.com/OlsOls4/hold-the-line
 
 ## Demo video
 
-The demo is `public/demo/hold-the-line-demo.mp4`. It is 106 seconds, recorded against the published app, and has a quiet background audio track. It opens on the phone screen and the caller’s line, then the marked verdict, the supplier example, one live Gemini poisoned-letter check, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes. The evaluation caption reports the measured result, including 2 false alarms.
+The demo is `public/demo/hold-the-line-demo.mp4`. It is 106 seconds, recorded against the published app. A calm British narration from `gemini-3.8-flash-tts` is mixed over a quiet music bed, and the captions stay on screen. It opens on the phone screen and the caller’s line, then the marked verdict, the supplier example, one live Gemini poisoned-letter check, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes. The evaluation caption reports the measured result, including 2 false alarms.
 
-Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc2/hold-the-line-demo.mp4
+Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc3/hold-the-line-demo.mp4
 
 ## Team members
 

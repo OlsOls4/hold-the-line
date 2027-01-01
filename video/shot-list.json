@@ -24,7 +24,7 @@
         { "op": "drift", "timeoutMs": 7000 },
         { "op": "click", "selector": "#saying-next" },
         { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
-        { "op": "waitMs", "timeoutMs": 1600 },
+        { "op": "waitMs", "timeoutMs": 2100 },
         { "op": "waitFor", "selector": "#verdict-image", "visible": true, "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#verdict-caller-quote", "text": "won't send any money", "timeoutMs": 8000 },
         { "op": "mark", "name": "verdict" },
@@ -104,7 +104,7 @@
       "source": "replay",
       "captions": [
         { "atMs": 0, "durationMs": 5000, "text": "“This won't send any money. Just tap the button.”" },
-        { "atMs": 5000, "durationMs": 9000, "text": "Hold the Line checks what a caller says against the page in front of you." }
+        { "atMs": 5000, "durationMs": 3500, "text": "Hold the Line checks what a caller says against the page in front of you." }
       ]
     },
     {
@@ -115,7 +115,8 @@
       "fromMarker": "saying",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 12000, "text": "Step 2 shows the caller’s own words." }
+        { "atMs": 0, "durationMs": 9600, "text": "Step 2 shows the caller’s own words." },
+        { "atMs": 9600, "durationMs": 2400, "text": "The screen says Confirm transfer. The caller said it would not send money." }
       ]
     },
     {
