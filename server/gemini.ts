@@ -748,52 +748,6 @@ function parseAnalysisJson(raw: string): GeminiAnalysisDraft
 }
 
 /**
- * @brief Speak one short demo line with Gemini TTS.
- * @param apiKey Server-side API key
- * @param text Line to speak
- */
-export async function speakDemoLine(apiKey: string, text: string): Promise<{ audioBase64: string; mimeType: string; model: string }>
-{
-  const client = createServerClient(apiKey);
-  const models = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"] as const;
-  let lastError = "TTS failed.";
-  for (const model of models)
-  {
-    try
-    {
-      const response = await client.models.generateContent({
-        model,
-        contents: text,
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            languageCode: "en-GB",
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: "Kore" },
-            },
-          },
-        },
-      });
-      const inline = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
-      if (!inline?.data)
-      {
-        throw new Error(`${model} returned no audio.`);
-      }
-      return {
-        audioBase64: inline.data,
-        mimeType: inline.mimeType || "audio/wav",
-        model,
-      };
-    }
-    catch (error)
-    {
-      lastError = error instanceof Error ? error.message : `${model} failed.`;
-    }
-  }
-  throw new Error(lastError);
-}
-
-/**
  * @brief Keep image MIME types that Gemini documents as supported.
  * @param mime Raw MIME type
  */
