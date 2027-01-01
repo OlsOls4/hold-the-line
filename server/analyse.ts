@@ -93,6 +93,7 @@ export async function runAnalysis(
       });
       return { decided, scores };
     });
+    void decisionTask.catch(() => undefined);
 
     const checked = await crossCheckCall(
       key,

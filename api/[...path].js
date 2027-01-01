@@ -1275,6 +1275,7 @@ async function runAnalysis(input, onEarly) {
       });
       return { decided, scores };
     });
+    void decisionTask.catch(() => void 0);
     const checked = await crossCheckCall(
       key,
       input.callerText,

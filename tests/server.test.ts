@@ -122,7 +122,10 @@ describe("HTTP analysis routes", () =>
       {
         throw new Error("upstream failed");
       },
-      null,
+      async () =>
+      {
+        throw new Error("decision failed");
+      },
     );
     await boot();
     const response = await fetch(`http://127.0.0.1:${port}/api/analyse`, {
