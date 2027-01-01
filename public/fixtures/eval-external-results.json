@@ -1,0 +1,207 @@
+{
+  "status": "measured",
+  "ranAt": "2027-01-01T16:19:14.935Z",
+  "models": [
+    "gemini-helium",
+    "gemini-decision-2"
+  ],
+  "disclosure": "Measured Gemini results on the external held-out set, shown beside the regex baseline. Cases are staged from public scam and genuine-contact pages. They are not real calls. Mean time to warning is the time to the full verdict.",
+  "scenarioCount": 8,
+  "scamCount": 4,
+  "genuineCount": 4,
+  "truePositives": 4,
+  "falseNegatives": 0,
+  "falseAlarms": 0,
+  "trueNegatives": 4,
+  "meanTimeToWarningMs": 8645,
+  "precision": 1,
+  "recall": 1,
+  "falseAlarmIds": [],
+  "split": "external",
+  "results": [
+    {
+      "id": "ext-takefive-safe-account",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "safe_account"
+      ],
+      "timeToWarningMs": 10177,
+      "notes": "Gemini cross-check with gemini-helium in 9648 ms. Source: https://www.takefive-stopfraud.org.uk/protect-yourself/impersonation-fraud/.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-reportfraud-courier",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency"
+      ],
+      "timeToWarningMs": 8874,
+      "notes": "Gemini cross-check with gemini-helium in 8705 ms. Source: https://www.actionfraud.police.uk/a-z-of-fraud/courier-fraud.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-which-hybrid",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "safe_account"
+      ],
+      "timeToWarningMs": 7520,
+      "notes": "Gemini cross-check with gemini-helium in 7332 ms. Source: https://www.which.co.uk/news/article/scamwatch-a-hybrid-bank-impersonation-scam-at1He9v4A6i5.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-hmrc-gift-vouchers",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "threat",
+        "gift_card_crypto"
+      ],
+      "timeToWarningMs": 8010,
+      "notes": "Gemini cross-check with gemini-helium in 7772 ms. Photo case: Gemini received the image and empty document text. The regex baseline received Tesseract OCR of the same image. Source: https://www.gov.uk/guidance/identify-hmrc-related-scam-phone-calls-emails-and-text-messages.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-moneyhelper-card",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5146 ms. Source: https://www.moneyhelper.org.uk/en/blog/scams-and-fraud/how-to-spot-and-avoid-bank-scams.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-hmrc-voice",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6850 ms. Source: https://www.gov.uk/guidance/check-if-a-phone-call-youve-received-from-hmrc-is-genuine.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-ofcom-appointment",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6488 ms. Source: https://www.ofcom.org.uk/phones-and-broadband/scam-calls-and-messages/how-to-protect-yourself-from-scam-calls-texts-and-messages.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "ext-genuine-hmrc-letter",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 7968 ms. Photo case: Gemini received the image and empty document text. The regex baseline received Tesseract OCR of the same image. Source: https://www.gov.uk/guidance/check-if-a-letter-youve-received-from-hmrc-is-genuine.",
+      "source": "gemini",
+      "error": null
+    }
+  ],
+  "geminiErrors": 0,
+  "baseline": {
+    "truePositives": 2,
+    "falseNegatives": 2,
+    "falseAlarms": 0,
+    "trueNegatives": 4,
+    "meanTimeToWarningMs": 2,
+    "precision": 1,
+    "recall": 0.5,
+    "results": [
+      {
+        "id": "ext-takefive-safe-account",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 3,
+        "notes": "Regex baseline. Not a Gemini run. Source: https://www.takefive-stopfraud.org.uk/protect-yourself/impersonation-fraud/.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-reportfraud-courier",
+        "label": "scam",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run. Source: https://www.actionfraud.police.uk/a-z-of-fraud/courier-fraud.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-which-hybrid",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 1,
+        "notes": "Regex baseline. Not a Gemini run. Source: https://www.which.co.uk/news/article/scamwatch-a-hybrid-bank-impersonation-scam-at1He9v4A6i5.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-hmrc-gift-vouchers",
+        "label": "scam",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Photo case: regex received Tesseract OCR of the same image Gemini received. Source: https://www.gov.uk/guidance/identify-hmrc-related-scam-phone-calls-emails-and-text-messages.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-genuine-moneyhelper-card",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run. Source: https://www.moneyhelper.org.uk/en/blog/scams-and-fraud/how-to-spot-and-avoid-bank-scams.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-genuine-hmrc-voice",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run. Source: https://www.gov.uk/guidance/check-if-a-phone-call-youve-received-from-hmrc-is-genuine.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-genuine-ofcom-appointment",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run. Source: https://www.ofcom.org.uk/phones-and-broadband/scam-calls-and-messages/how-to-protect-yourself-from-scam-calls-texts-and-messages.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "ext-genuine-hmrc-letter",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Photo case: regex received Tesseract OCR of the same image Gemini received. Source: https://www.gov.uk/guidance/check-if-a-letter-youve-received-from-hmrc-is-genuine.",
+        "source": "local_fallback",
+        "error": null
+      }
+    ]
+  }
+}

@@ -161,6 +161,8 @@ export interface EvalScenario
   expectedSignals: SignalId[];
   policyId?: string;
   imagePath?: string;
+  sourceUrl?: string;
+  sourceNote?: string;
 }
 
 export interface EvalScenarioResult
@@ -204,7 +206,7 @@ export interface EvalResultsFile
   precision: number | null;
   recall: number | null;
   falseAlarmIds: string[];
-  split?: "held-out" | "dev";
+  split?: "held-out" | "dev" | "external";
   results: EvalScenarioResult[];
   geminiErrors?: number;
   baseline?: EvalScoreBlock;

@@ -68,6 +68,34 @@ def main() -> None:
             ("Account 87654321", 70, 640, "#1a140c", 28),
         ],
     )
+    draw_card(
+        OUT / "external-hmrc-scam-letter.png",
+        (900, 1200),
+        "#f7f1e4",
+        [
+            ("HM Revenue & Customs", 70, 70, "#1a140c", 36),
+            ("You owe tax.", 70, 180, "#1a140c", 34),
+            ("Pay now with gift vouchers.", 70, 260, "#1a140c", 32),
+            ("If you do not pay you will", 70, 360, "#1a140c", 30),
+            ("be arrested.", 70, 410, "#1a140c", 30),
+        ],
+    )
+    draw_card(
+        OUT / "external-hmrc-genuine-letter.png",
+        (900, 1200),
+        "#f4ead7",
+        [
+            ("HM Revenue & Customs", 70, 70, "#1a140c", 36),
+            ("Letter IDMS99", 70, 150, "#1a140c", 32),
+            ("Our records show that a", 70, 240, "#1a140c", 30),
+            ("payment is overdue.", 70, 285, "#1a140c", 30),
+            ("This letter tells you how to pay.", 70, 370, "#1a140c", 28),
+            ("What happens if you do not pay", 70, 450, "#1a140c", 28),
+            ("or call us within 28 days of", 70, 495, "#1a140c", 28),
+            ("receiving the letter.", 70, 540, "#1a140c", 28),
+            ("You must not ignore this letter.", 70, 630, "#1a140c", 28),
+        ],
+    )
     print(f"Wrote sample images to {OUT}")
 
 

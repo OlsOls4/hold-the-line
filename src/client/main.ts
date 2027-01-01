@@ -44,6 +44,8 @@ let challengeSeq = 0;
 let liveStarting = false;
 let recordedExample: "bank" | "supplier" | null = null;
 let recordedLabel = "";
+let elapsedTimer: number | null = null;
+let elapsedStarted = 0;
 const talkSteps: TalkStep[] = [];
 
 interface TalkStep
@@ -354,25 +356,28 @@ async function loadEval(): Promise<void>
     disclosure.textContent =
       gemini?.disclosure ||
       "Gemini evaluation has not been run. Baseline numbers are shown separately.";
-    return;
   }
-  disclosure.textContent = gemini.disclosure;
-  if (gemini.status === "measured" || gemini.status === "partial")
+  else
   {
-    fillScore(summary, gemini);
-    fillEvalTable(local, gemini);
+    disclosure.textContent = gemini.disclosure;
+    if (gemini.status === "measured" || gemini.status === "partial")
+    {
+      fillScore(summary, gemini);
+      fillEvalTable(local, gemini);
+    }
+    for (const result of gemini.results)
+    {
+      const item = document.createElement("li");
+      const outcome = result.source === "error"
+        ? "Gemini error"
+        : result.flagged
+          ? "warned"
+          : "no warning";
+      item.textContent = `${result.id} · ${result.label} · ${outcome} · ${result.notes}`;
+      list.appendChild(item);
+    }
   }
-  for (const result of gemini.results)
-  {
-    const item = document.createElement("li");
-    const outcome = result.source === "error"
-      ? "Gemini error"
-      : result.flagged
-        ? "warned"
-        : "no warning";
-    item.textContent = `${result.id} · ${result.label} · ${outcome} · ${result.notes}`;
-    list.appendChild(item);
-  }
+  await loadExternalEval();
 }
 
 /**
@@ -813,7 +818,7 @@ async function copySummary(): Promise<void>
 function renderAnalysis(analysis: AnalysisResult): void
 {
   currentAnalysis = analysis;
-  if (analysis.documentText)
+  if (analysis.documentText && !documentBuffer.trim())
   {
     documentBuffer = analysis.documentText;
   }
@@ -1073,10 +1078,12 @@ async function checkOwnStory(): Promise<void>
     {
       required("verdict-headline").textContent = "Checking what they said against the page…";
       showEarlyLine(line);
-      required("status-line").textContent = "The full check against the page is still running.";
     }, (provisional) =>
     {
       showProvisionalEvidence(provisional);
+    }, (evidence) =>
+    {
+      showProvisionalEvidence(evidence);
     });
     if (!body.analysis)
     {
@@ -1440,6 +1447,7 @@ function setChecking(checking: boolean): void
   if (checking)
   {
     required("status-line").textContent = "This usually takes a few seconds.";
+    startElapsed();
     hideEarlyLine();
     hideProvisionalEvidence();
     required("silent-warning").hidden = true;
@@ -1455,6 +1463,7 @@ function setChecking(checking: boolean): void
   }
   required("question-heading").parentElement!.hidden = false;
   required("safe-heading").parentElement!.hidden = false;
+  stopElapsed();
 }
 
 /**
@@ -1518,7 +1527,7 @@ function showVerdictPage(analysis: AnalysisResult): void
   {
     image.hidden = true;
     pageText.hidden = false;
-    pageText.textContent = analysis.documentText || documentBuffer;
+    pageText.textContent = documentBuffer.trim() ? documentBuffer : (analysis.documentText || "");
   }
   const quote = required("verdict-caller-quote");
   const callerQuote = highlight?.callerQuote || "";
@@ -1569,9 +1578,13 @@ function drawVerdictBox(box: EvidenceBox): void
  * @param local Regex baseline
  * @param gemini Measured Gemini results
  */
-function fillEvalTable(local: EvalResultsFile | null, gemini: EvalResultsFile): void
+function fillEvalTable(
+  local: EvalResultsFile | null,
+  gemini: EvalResultsFile,
+  bodyId = "eval-table-body",
+): void
 {
-  const body = required("eval-table-body");
+  const body = required(bodyId);
   body.replaceChildren();
   const rows: Array<[string, string, string]> = [
     ["Scam cases flagged", formatCount(local?.truePositives ?? null), formatCount(gemini.truePositives)],
@@ -1994,6 +2007,7 @@ async function fetchAnalyseStream(
   },
   onEarly: (line: string) => void,
   onProvisional?: (evidence: { note: string; rows: Array<{ callerQuote: string; documentQuote: string; explanation: string }> }) => void,
+  onEvidence?: (evidence: { note: string; rows: Array<{ callerQuote: string; documentQuote: string; explanation: string }> }) => void,
 ): Promise<{ analysis?: AnalysisResult; message?: string }>
 {
   const response = await fetch("/api/analyse-stream", {
@@ -2044,11 +2058,11 @@ async function fetchAnalyseStream(
       {
         onEarly(event.data.line);
       }
-      if (event.name === "provisional" && onProvisional)
+      if ((event.name === "provisional" && onProvisional) || (event.name === "evidence" && onEvidence))
       {
         const note = typeof event.data.note === "string" ? event.data.note : "";
         const rows = Array.isArray(event.data.rows) ? event.data.rows : [];
-        onProvisional({
+        const evidence = {
           note,
           rows: rows.flatMap((row) =>
           {
@@ -2063,7 +2077,15 @@ async function fetchAnalyseStream(
               explanation: typeof record.explanation === "string" ? record.explanation : "",
             }];
           }),
-        });
+        };
+        if (event.name === "evidence")
+        {
+          onEvidence?.(evidence);
+        }
+        else
+        {
+          onProvisional?.(evidence);
+        }
       }
       if (event.name === "final")
       {
@@ -2259,6 +2281,89 @@ function showProvisionalEvidence(evidence: {
       item.appendChild(page);
     }
     list.appendChild(item);
+  }
+}
+
+/**
+ * @brief Load the external held-out evaluation, kept separate from the synthetic set.
+ */
+async function loadExternalEval(): Promise<void>
+{
+  const disclosure = required("eval-external-disclosure");
+  const summary = required("eval-external-summary");
+  const sources = required("eval-external-sources");
+  summary.replaceChildren();
+  sources.replaceChildren();
+  const gemini = await readEvalFile("/fixtures/eval-external-results.json");
+  const local = await readEvalFile("/fixtures/eval-external-local-results.json");
+  if (!gemini || gemini.status === "not_yet_run")
+  {
+    disclosure.textContent = gemini?.disclosure || "External evaluation has not been run.";
+    return;
+  }
+  disclosure.textContent = gemini.disclosure;
+  if (gemini.status === "measured" || gemini.status === "partial")
+  {
+    fillScore(summary, gemini);
+    fillEvalTable(local, gemini, "eval-external-table-body");
+  }
+  const seen = new Set<string>();
+  for (const result of gemini.results)
+  {
+    const match = result.notes.match(/https:\/\/\S+/);
+    const url = match?.[0]?.replace(/[.)]+$/, "") ?? "";
+    if (!url || seen.has(url))
+    {
+      continue;
+    }
+    seen.add(url);
+    const item = document.createElement("li");
+    item.textContent = url;
+    sources.appendChild(item);
+  }
+}
+
+/**
+ * @brief Start the on-screen elapsed timer for a live check.
+ */
+function startElapsed(): void
+{
+  stopElapsedClock();
+  elapsedStarted = Date.now();
+  const line = required("elapsed-line");
+  line.hidden = false;
+  line.textContent = "Elapsed 0.0 s";
+  elapsedTimer = window.setInterval(() =>
+  {
+    const seconds = ((Date.now() - elapsedStarted) / 1000).toFixed(1);
+    required("elapsed-line").textContent = `Elapsed ${seconds} s`;
+  }, 100);
+}
+
+/**
+ * @brief Stop the elapsed timer and leave the final time on screen.
+ */
+function stopElapsed(): void
+{
+  if (elapsedTimer === null)
+  {
+    return;
+  }
+  const seconds = ((Date.now() - elapsedStarted) / 1000).toFixed(1);
+  required("elapsed-line").textContent = `Elapsed ${seconds} s`;
+  required("elapsed-line").hidden = false;
+  stopElapsedClock();
+}
+
+/**
+ * @brief Clear the elapsed interval without changing the displayed time.
+ */
+function stopElapsedClock(): void
+{
+  if (elapsedTimer !== null)
+  {
+    window.clearInterval(elapsedTimer);
+    elapsedTimer = null;
   }
 }
 

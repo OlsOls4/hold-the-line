@@ -2,9 +2,12 @@ import {
   analysisFlagsWarning,
   analysisFromGeminiDraft,
   attachDecisionScores,
+  geminiEvidence,
   localFallbackAnalysis,
+  partialGeminiEvidence,
   type AnalysisResult,
   type DecisionScore,
+  type ProvisionalEvidence,
 } from "../src/shared/analysis";
 import { DECISION_FLAG_THRESHOLD, DOCUMENT_MODEL } from "../src/shared/constants";
 import { SCAM_SIGNALS } from "../src/shared/signals";
@@ -48,10 +51,12 @@ export interface EarlyVerdict
  * @brief Run the shared analysis pipeline used by challenge, live capture, record and eval.
  * @param input Caller text, document text and optional image
  * @param onEarly Optional callback fired when Decision 2 returns a provisional triage
+ * @param onEvidence Optional callback fired when Gemini evidence rows are ready
  */
 export async function runAnalysis(
   input: AnalyseInput,
   onEarly?: (early: EarlyVerdict) => void,
+  onEvidence?: (evidence: ProvisionalEvidence) => void,
 ): Promise<AnalyseOutput>
 {
   const documentText = documentTextForCheck(input);
@@ -95,12 +100,30 @@ export async function runAnalysis(
     });
     void decisionTask.catch(() => undefined);
 
+    let lastPartial = "";
     const checked = await crossCheckCall(
       key,
       input.callerText,
       documentText,
       input.imageBase64,
       input.imageMime,
+      onEvidence
+        ? (raw) =>
+        {
+          const partial = partialGeminiEvidence(raw, input.callerText, documentText);
+          if (!partial)
+          {
+            return;
+          }
+          const signature = JSON.stringify(partial.rows);
+          if (signature === lastPartial)
+          {
+            return;
+          }
+          lastPartial = signature;
+          onEvidence(partial);
+        }
+        : undefined,
     );
     let analysis = analysisFromGeminiDraft(
       checked.draft,
@@ -109,6 +132,7 @@ export async function runAnalysis(
       checked.model,
       checked.latencyMs,
     );
+    onEvidence?.(geminiEvidence(analysis));
 
     try
     {

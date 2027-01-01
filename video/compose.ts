@@ -166,12 +166,12 @@ async function renderClip(
     const scale = scene.zoom.scale;
     filters.push(
       `scale=w='if(between(t,${zoomStart},${zoomEnd}),iw*${scale},iw)':h='if(between(t,${zoomStart},${zoomEnd}),ih*${scale},ih)':eval=frame`,
-      `crop=${shot.width}:${appHeight}`,
+      `crop=${shot.width}:${appHeight}:0:0`,
     );
   }
   filters.push(`pad=${shot.width}:${shot.height}:0:${TOP_BAND}:color=0x12110f`);
   filters.push(`scale=w='iw*(1+0.012*t/${duration.toFixed(3)})':h='ih*(1+0.012*t/${duration.toFixed(3)})':eval=frame`);
-  filters.push(`crop=${shot.width}:${shot.height}`);
+  filters.push(`crop=${shot.width}:${shot.height}:0:0`);
   filters.push(`fps=${shot.fps}`);
   await run("ffmpeg", [
     "-y",

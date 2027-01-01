@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { runAnalysis } from "../server/analyse";
 import { setGeminiTestOverrides } from "../server/gemini";
-import { provisionalEvidence } from "../src/shared/analysis";
+import { partialGeminiEvidence, provisionalEvidence } from "../src/shared/analysis";
 
 describe("shared analysis pipeline", () =>
 {
@@ -20,8 +20,20 @@ describe("shared analysis pipeline", () =>
       "bank",
     );
     expect(evidence.note).toMatch(/Provisional local check/);
+    expect(evidence.note).not.toMatch(/still running/);
     expect(evidence.rows.length).toBeGreaterThan(0);
     expect(evidence.rows[0]?.documentQuote || evidence.rows[0]?.callerQuote).toBeTruthy();
+  });
+
+  it("reads a complete Gemini claim from partial structured output", async () =>
+  {
+    const evidence = partialGeminiEvidence(
+      "{\"claims\":[{\"status\":\"contradicted\",\"callerQuote\":\"this won't send any money\",\"documentQuote\":\"Confirm transfer\",\"explanation\":\"The screen says Confirm transfer.\",\"box_2d\":[]}",
+      "Don't worry — this won't send any money. Just tap the button.",
+      "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
+    );
+    expect(evidence?.rows.length).toBe(1);
+    expect(evidence?.note).toMatch(/Gemini evidence/);
   });
 
   it("labels the local fallback when live mode is off", async () =>

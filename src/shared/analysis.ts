@@ -156,15 +156,84 @@ export function provisionalEvidence(
   {
     return {
       note: documentText.trim()
-        ? "Provisional local check found no mismatch yet. The full verdict is still running. This does not mean the call is safe."
-        : "Reading the photo. The full verdict is still running. This does not mean the call is safe.",
+        ? "Provisional local check found no mismatch yet. This does not mean the call is safe."
+        : "Reading the photo. This does not mean the call is safe.",
       rows,
     };
   }
   return {
-    note: "Provisional local check. The full verdict is still running.",
+    note: "Provisional local check.",
     rows,
   };
+}
+
+/**
+ * @brief Build Gemini evidence rows from claims that already have verified quotes.
+ * @param analysis Analysis or partial analysis with verified claims
+ */
+export function geminiEvidence(analysis: { claims: AnalysisClaim[] }): ProvisionalEvidence
+{
+  const rows = analysis.claims
+    .filter((claim) =>
+      claim.quotesVerified
+      && (claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected"))
+    .slice(0, 3)
+    .map((claim) => ({
+      callerQuote: claim.callerQuote,
+      documentQuote: claim.documentQuote,
+      explanation: claim.explanation,
+    }));
+  if (rows.length === 0)
+  {
+    return {
+      note: "Gemini found no mismatch yet. This does not mean the call is safe.",
+      rows,
+    };
+  }
+  return {
+    note: "Gemini evidence, before the full verdict.",
+    rows,
+  };
+}
+
+/**
+ * @brief Read complete Gemini claim objects from partial structured JSON.
+ * @param raw Partial model output
+ * @param callerText Caller transcript
+ * @param documentText Document text available so far
+ */
+export function partialGeminiEvidence(
+  raw: string,
+  callerText: string,
+  documentText: string,
+): ProvisionalEvidence | null
+{
+  const claims = completeClaimDrafts(raw);
+  if (claims.length === 0)
+  {
+    return null;
+  }
+  const verified = claims.flatMap((claim, index) =>
+  {
+    const callerQuote = (claim.callerQuote ?? "").trim();
+    const documentQuote = (claim.documentQuote ?? "").trim();
+    if (!quotesAreDisplayable(callerText, documentText, callerQuote, documentQuote))
+    {
+      return [];
+    }
+    return [{
+      id: `partial-${index + 1}`,
+      status: normaliseStatus(claim.status),
+      callerQuote: verifiedQuote(callerText, callerQuote),
+      documentQuote: verifiedQuote(documentText, documentQuote),
+      explanation: (claim.explanation || "Gemini marked this claim.").trim(),
+      box: null,
+      quotesVerified: true,
+      source: "gemini" as const,
+    }];
+  });
+  const evidence = geminiEvidence({ claims: verified });
+  return evidence.rows.length > 0 ? evidence : null;
 }
 
 /**
@@ -428,4 +497,88 @@ function hangUpAdvice(text: string): string
   return text
     .replace(/hang up and call 159/gi, "hang up, then call 159 yourself")
     .replace(/I will hang up and call 159/gi, "Hang up, then call 159 yourself");
+}
+
+/**
+ * @brief Parse claim objects that have already closed in a partial JSON stream.
+ * @param raw Partial model output
+ */
+function completeClaimDrafts(raw: string): GeminiClaimDraft[]
+{
+  const claimsAt = raw.indexOf("\"claims\"");
+  if (claimsAt < 0)
+  {
+    return [];
+  }
+  const arrayAt = raw.indexOf("[", claimsAt);
+  if (arrayAt < 0)
+  {
+    return [];
+  }
+  const drafts: GeminiClaimDraft[] = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+  for (let index = arrayAt + 1; index < raw.length; index += 1)
+  {
+    const char = raw[index];
+    if (inString)
+    {
+      if (escaped)
+      {
+        escaped = false;
+      }
+      else if (char === "\\")
+      {
+        escaped = true;
+      }
+      else if (char === "\"")
+      {
+        inString = false;
+      }
+      continue;
+    }
+    if (char === "\"")
+    {
+      inString = true;
+      continue;
+    }
+    if (char === "{")
+    {
+      if (depth === 0)
+      {
+        start = index;
+      }
+      depth += 1;
+      continue;
+    }
+    if (char === "}")
+    {
+      depth -= 1;
+      if (depth === 0 && start >= 0)
+      {
+        const slice = raw.slice(start, index + 1);
+        try
+        {
+          const parsed: unknown = JSON.parse(slice);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+          {
+            drafts.push(parsed as GeminiClaimDraft);
+          }
+        }
+        catch
+        {
+          // Incomplete or invalid claim objects are ignored until the full JSON arrives.
+        }
+        start = -1;
+      }
+      continue;
+    }
+    if (char === "]" && depth === 0)
+    {
+      break;
+    }
+  }
+  return drafts;
 }

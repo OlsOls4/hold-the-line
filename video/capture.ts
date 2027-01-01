@@ -272,26 +272,32 @@ async function enlargeDemoDocument(page: Page): Promise<void>
     const slip = document.getElementById("verdict-page-text");
     if (slip)
     {
-      slip.style.fontSize = "2.15rem";
-      slip.style.lineHeight = "1.45";
-      slip.style.padding = "1.6rem 1.8rem";
-      slip.style.maxWidth = "46rem";
+      slip.style.fontSize = "1.7rem";
+      slip.style.lineHeight = "1.4";
+      slip.style.padding = "1.1rem 1.3rem";
+      slip.style.maxWidth = "42rem";
       slip.style.fontWeight = "700";
+      slip.style.whiteSpace = "pre-wrap";
     }
     for (const id of ["verdict-image", "document-image"])
     {
       const image = document.getElementById(id);
       if (image)
       {
-        image.style.minWidth = "28rem";
-        image.style.maxHeight = "42rem";
-        image.style.width = "28rem";
+        image.style.minWidth = "22rem";
+        image.style.maxHeight = "26rem";
+        image.style.width = "22rem";
       }
     }
     const early = document.getElementById("early-line");
     if (early)
     {
-      early.style.fontSize = "1.85rem";
+      early.style.fontSize = "1.55rem";
+    }
+    const elapsed = document.getElementById("elapsed-line");
+    if (elapsed)
+    {
+      elapsed.style.fontSize = "1.7rem";
     }
   });
 }

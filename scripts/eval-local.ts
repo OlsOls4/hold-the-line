@@ -1,8 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { analysisWarned } from "../server/analyse";
 import { localFallbackAnalysis } from "../src/shared/analysis";
+import { EXTERNAL_EVAL_SCENARIOS } from "../src/shared/scenarios-external";
 import { HARD_EVAL_SCENARIOS } from "../src/shared/scenarios-hard";
-import type { EvalResultsFile, EvalScenarioResult } from "../src/shared/types";
+import type { EvalResultsFile, EvalScenario, EvalScenarioResult } from "../src/shared/types";
+import { ocrImage } from "./ocr";
 
 /**
  * @brief Measure the regex baseline on the held-out synthetic scenarios.
@@ -11,13 +13,18 @@ import type { EvalResultsFile, EvalScenarioResult } from "../src/shared/types";
  */
 async function main(): Promise<void>
 {
+  const external = process.env.EVAL_SPLIT === "external";
+  const scenarios: EvalScenario[] = external ? EXTERNAL_EVAL_SCENARIOS : HARD_EVAL_SCENARIOS;
   const results: EvalScenarioResult[] = [];
-  for (const scenario of HARD_EVAL_SCENARIOS)
+  for (const scenario of scenarios)
   {
     const started = Date.now();
+    const documentText = external && scenario.imagePath
+      ? await ocrImage(scenario.imagePath)
+      : scenario.documentText;
     const analysis = localFallbackAnalysis(
       scenario.transcript,
-      scenario.documentText,
+      documentText,
       scenario.policyId ?? "bank",
       "Regex baseline.",
     );
@@ -28,7 +35,11 @@ async function main(): Promise<void>
       flagged,
       detectedSignals: [],
       timeToWarningMs: flagged ? Date.now() - started : null,
-      notes: "Regex baseline on the held-out set. Not a Gemini run.",
+      notes: external && scenario.imagePath
+        ? `Regex baseline on the external set. Photo case used Tesseract OCR. Source: ${scenario.sourceUrl ?? "none"}.`
+        : external
+          ? `Regex baseline on the external set. Source: ${scenario.sourceUrl ?? "none"}.`
+          : "Regex baseline on the held-out set. Not a Gemini run.",
       source: "local_fallback",
       error: null,
     });
@@ -44,8 +55,9 @@ async function main(): Promise<void>
     status: "measured",
     ranAt: new Date().toISOString(),
     models: ["regex-baseline"],
-    disclosure:
-      "Measured regex baseline on the held-out synthetic set. Not a Gemini run and not real calls.",
+    disclosure: external
+      ? "Measured regex baseline on the external held-out set. Photo cases used Tesseract OCR of the same image. Not a Gemini run and not real calls."
+      : "Measured regex baseline on the held-out synthetic set. Not a Gemini run and not real calls.",
     scenarioCount: results.length,
     scamCount: scam.length,
     genuineCount: genuine.length,
@@ -63,12 +75,15 @@ async function main(): Promise<void>
     ),
     recall: ratio(scam.filter((item) => item.flagged).length, scam.length),
     falseAlarmIds: genuine.filter((item) => item.flagged).map((item) => item.id),
-    split: "held-out",
+    split: external ? "external" : "held-out",
     results,
   };
 
-  await writeFile("public/fixtures/eval-local-results.json", `${JSON.stringify(file, null, 2)}\n`);
-  console.log("Wrote public/fixtures/eval-local-results.json");
+  const outputPath = external
+    ? "public/fixtures/eval-external-local-results.json"
+    : "public/fixtures/eval-local-results.json";
+  await writeFile(outputPath, `${JSON.stringify(file, null, 2)}\n`);
+  console.log(`Wrote ${outputPath}`);
   console.log(
     `TP ${file.truePositives} FN ${file.falseNegatives} FA ${file.falseAlarms} TN ${file.trueNegatives} precision ${file.precision} recall ${file.recall}`,
   );

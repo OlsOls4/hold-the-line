@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EVAL_SCENARIOS } from "../src/shared/scenarios";
 import { getDevEvalScenarios } from "../src/shared/scenarios-dev";
+import { getExternalEvalScenarios } from "../src/shared/scenarios-external";
 import { getHardEvalScenarios } from "../src/shared/scenarios-hard";
 
 describe("evaluation splits", () =>
@@ -74,5 +75,18 @@ describe("evaluation splits", () =>
     expect(getDevEvalScenarios().length).toBeGreaterThan(20);
     expect(overlap).toEqual([]);
     expect(getDevEvalScenarios().some((item) => item.id === "dev-hard-genuine-supplier-on-file")).toBe(true);
+  });
+
+  it("keeps a sourced external set separate from the synthetic held-out set", () =>
+  {
+    const external = getExternalEvalScenarios();
+    const syntheticIds = new Set(getHardEvalScenarios().map((item) => item.id));
+    const scam = external.filter((item) => item.label === "scam");
+    const genuine = external.filter((item) => item.label === "genuine");
+    expect(external.length).toBe(8);
+    expect(scam.length).toBe(genuine.length);
+    expect(external.every((item) => Boolean(item.sourceUrl?.startsWith("https://")))).toBe(true);
+    expect(external.some((item) => item.imagePath)).toBe(true);
+    expect(external.filter((item) => syntheticIds.has(item.id))).toEqual([]);
   });
 });

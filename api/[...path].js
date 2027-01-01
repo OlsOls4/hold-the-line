@@ -389,14 +389,56 @@ function provisionalEvidence(callerText, documentText, policyId) {
   }));
   if (rows.length === 0) {
     return {
-      note: documentText.trim() ? "Provisional local check found no mismatch yet. The full verdict is still running. This does not mean the call is safe." : "Reading the photo. The full verdict is still running. This does not mean the call is safe.",
+      note: documentText.trim() ? "Provisional local check found no mismatch yet. This does not mean the call is safe." : "Reading the photo. This does not mean the call is safe.",
       rows
     };
   }
   return {
-    note: "Provisional local check. The full verdict is still running.",
+    note: "Provisional local check.",
     rows
   };
+}
+function geminiEvidence(analysis) {
+  const rows = analysis.claims.filter((claim) => claim.quotesVerified && (claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected")).slice(0, 3).map((claim) => ({
+    callerQuote: claim.callerQuote,
+    documentQuote: claim.documentQuote,
+    explanation: claim.explanation
+  }));
+  if (rows.length === 0) {
+    return {
+      note: "Gemini found no mismatch yet. This does not mean the call is safe.",
+      rows
+    };
+  }
+  return {
+    note: "Gemini evidence, before the full verdict.",
+    rows
+  };
+}
+function partialGeminiEvidence(raw, callerText, documentText) {
+  const claims = completeClaimDrafts(raw);
+  if (claims.length === 0) {
+    return null;
+  }
+  const verified = claims.flatMap((claim, index) => {
+    const callerQuote = (claim.callerQuote ?? "").trim();
+    const documentQuote = (claim.documentQuote ?? "").trim();
+    if (!quotesAreDisplayable(callerText, documentText, callerQuote, documentQuote)) {
+      return [];
+    }
+    return [{
+      id: `partial-${index + 1}`,
+      status: normaliseStatus(claim.status),
+      callerQuote: verifiedQuote(callerText, callerQuote),
+      documentQuote: verifiedQuote(documentText, documentQuote),
+      explanation: (claim.explanation || "Gemini marked this claim.").trim(),
+      box: null,
+      quotesVerified: true,
+      source: "gemini"
+    }];
+  });
+  const evidence = geminiEvidence({ claims: verified });
+  return evidence.rows.length > 0 ? evidence : null;
 }
 function analysisFromGeminiDraft(draft, callerText, fallbackDocumentText, model, latencyMs) {
   const extracted = (draft.documentText || "").trim();
@@ -546,6 +588,64 @@ function extractAccount(documentText) {
 }
 function hangUpAdvice(text) {
   return text.replace(/hang up and call 159/gi, "hang up, then call 159 yourself").replace(/I will hang up and call 159/gi, "Hang up, then call 159 yourself");
+}
+function completeClaimDrafts(raw) {
+  const claimsAt = raw.indexOf('"claims"');
+  if (claimsAt < 0) {
+    return [];
+  }
+  const arrayAt = raw.indexOf("[", claimsAt);
+  if (arrayAt < 0) {
+    return [];
+  }
+  const drafts = [];
+  let depth = 0;
+  let start = -1;
+  let inString = false;
+  let escaped = false;
+  for (let index = arrayAt + 1; index < raw.length; index += 1) {
+    const char = raw[index];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      continue;
+    }
+    if (char === "{") {
+      if (depth === 0) {
+        start = index;
+      }
+      depth += 1;
+      continue;
+    }
+    if (char === "}") {
+      depth -= 1;
+      if (depth === 0 && start >= 0) {
+        const slice = raw.slice(start, index + 1);
+        try {
+          const parsed = JSON.parse(slice);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            drafts.push(parsed);
+          }
+        } catch {
+        }
+        start = -1;
+      }
+      continue;
+    }
+    if (char === "]" && depth === 0) {
+      break;
+    }
+  }
+  return drafts;
 }
 
 // src/shared/signals.ts
@@ -1057,7 +1157,7 @@ function isRetryableModelError(error) {
   const text = errorText(error).toLowerCase();
   return isQuotaError(error) || text.includes("not found") || text.includes("not_found") || text.includes("unavailable");
 }
-async function crossCheckCall(apiKey, callerText, documentText, imageBase64, imageMime) {
+async function crossCheckCall(apiKey, callerText, documentText, imageBase64, imageMime, onPartial) {
   if (crossCheckOverride) {
     await noteAttempt();
     return crossCheckOverride(apiKey, callerText, documentText, imageBase64, imageMime);
@@ -1089,7 +1189,7 @@ async function crossCheckCall(apiKey, callerText, documentText, imageBase64, ima
           mime_type: normaliseImageMime(imageMime)
         }
       ] : prompt;
-      const interaction = await client.interactions.create({
+      const request = {
         model,
         input,
         store: false,
@@ -1100,9 +1200,10 @@ async function crossCheckCall(apiKey, callerText, documentText, imageBase64, ima
           schema: analysisSchema()
         },
         api_version: "v1beta"
-      });
+      };
+      const outputText = onPartial ? await readCrossCheckStream(client, request, onPartial) : await readCrossCheckOnce(client, request);
       return {
-        draft: parseAnalysisJson(interaction.output_text ?? ""),
+        draft: parseAnalysisJson(outputText),
         model,
         latencyMs: Date.now() - started,
         attempts
@@ -1237,10 +1338,48 @@ function normaliseImageMime(mime) {
   }
   return "image/jpeg";
 }
+async function readCrossCheckOnce(client, request) {
+  const interaction = await client.interactions.create(request);
+  return interaction.output_text ?? "";
+}
+async function readCrossCheckStream(client, request, onPartial) {
+  const stream = await client.interactions.create({
+    ...request,
+    stream: true
+  });
+  let raw = "";
+  for await (const event of stream) {
+    const piece = streamEventText(event);
+    if (!piece) {
+      continue;
+    }
+    raw = piece.complete ? piece.text : `${raw}${piece.text}`;
+    if (raw) {
+      onPartial(raw);
+    }
+  }
+  if (!raw.trim()) {
+    throw new Error("Gemini stream returned no analysis text.");
+  }
+  return raw;
+}
+function streamEventText(event) {
+  if (!event || typeof event !== "object") {
+    return null;
+  }
+  const record = event;
+  if (record.event_type === "step.delta" && record.delta?.type === "text" && typeof record.delta.text === "string") {
+    return { text: record.delta.text, complete: false };
+  }
+  if (record.event_type === "interaction.completed" && typeof record.interaction?.output_text === "string") {
+    return { text: record.interaction.output_text, complete: true };
+  }
+  return null;
+}
 
 // server/analyse.ts
 var DEFAULT_BANK_LETTER = "Your Bank\n12 March\nAccount ending 4419\nBranch: Leeds";
-async function runAnalysis(input, onEarly) {
+async function runAnalysis(input, onEarly, onEvidence) {
   const documentText = documentTextForCheck(input);
   const key = readApiKey();
   if (!liveModeEnabled() || !key) {
@@ -1276,12 +1415,25 @@ async function runAnalysis(input, onEarly) {
       return { decided, scores };
     });
     void decisionTask.catch(() => void 0);
+    let lastPartial = "";
     const checked = await crossCheckCall(
       key,
       input.callerText,
       documentText,
       input.imageBase64,
-      input.imageMime
+      input.imageMime,
+      onEvidence ? (raw) => {
+        const partial = partialGeminiEvidence(raw, input.callerText, documentText);
+        if (!partial) {
+          return;
+        }
+        const signature = JSON.stringify(partial.rows);
+        if (signature === lastPartial) {
+          return;
+        }
+        lastPartial = signature;
+        onEvidence(partial);
+      } : void 0
     );
     let analysis = analysisFromGeminiDraft(
       checked.draft,
@@ -1290,6 +1442,7 @@ async function runAnalysis(input, onEarly) {
       checked.model,
       checked.latencyMs
     );
+    onEvidence?.(geminiEvidence(analysis));
     try {
       const decision = await decisionTask;
       analysis = attachDecisionScores(analysis, decision.scores, decision.decided.model, input.callerText);
@@ -1810,6 +1963,12 @@ data: ${JSON.stringify(provisional)}
     (early) => {
       res.write(`event: early
 data: ${JSON.stringify(early)}
+
+`);
+    },
+    (evidence) => {
+      res.write(`event: evidence
+data: ${JSON.stringify(evidence)}
 
 `);
     }
