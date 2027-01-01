@@ -63,7 +63,9 @@
         { "op": "click", "selector": "#preset-poison" },
         { "op": "click", "selector": "#run-challenge" },
         { "op": "waitFor", "selector": "#challenge-ledger li", "visible": true, "timeoutMs": 30000 },
-        { "op": "scroll", "selector": "#challenge-result-heading" },
+        { "op": "waitFor", "selector": "#challenge-source", "text": "Gemini", "timeoutMs": 30000 },
+        { "op": "waitFor", "selector": "#challenge-source", "notText": "local fallback", "timeoutMs": 5000 },
+        { "op": "scroll", "selector": "#challenge-ledger" },
         { "op": "mark", "name": "result" },
         { "op": "waitMs", "timeoutMs": 15000 }
       ]
