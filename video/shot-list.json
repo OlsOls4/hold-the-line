@@ -10,6 +10,7 @@
     {
       "id": "bank",
       "enlargeDocument": true,
+      "bankFrame": true,
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "waitFor", "selector": "#try-example", "visible": true, "timeoutMs": 10000 },
@@ -96,6 +97,7 @@
         { "op": "waitFor", "selector": "#verdict-mismatches li", "visible": true, "timeoutMs": 8000 },
         { "op": "mark", "name": "live" },
         { "op": "waitFor", "selector": "#provisional-note", "text": "Gemini evidence", "timeoutMs": 30000 },
+        { "op": "mark", "name": "evidence" },
         { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
         { "op": "waitFor", "selector": "#verdict-page-text", "text": "Payee: Safe Holdings", "timeoutMs": 8000 },
         { "op": "waitMs", "timeoutMs": 700 },
@@ -178,9 +180,11 @@
     {
       "id": "live",
       "kind": "clip",
-      "durationMs": 22000,
+      "durationMs": 25000,
       "session": "live",
       "fromMarker": "live",
+      "holdMarker": "evidence",
+      "holdMs": 2800,
       "source": "challenge",
       "captions": [
         { "atMs": 0, "durationMs": 11000, "text": "One live check. The elapsed seconds stay on screen until the full verdict arrives." },

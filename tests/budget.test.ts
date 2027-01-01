@@ -36,25 +36,39 @@ describe("persistent daily budget", () =>
     expect(dailyBudget()).toBe(0);
   });
 
-  it("keeps the local daily budget at 20 and uses 900 on the published host", async () =>
+  it("keeps the local daily budget at 20 and uses the published daily cap", async () =>
   {
     const { liveModeEnabled } = await import("../server/gate");
     expect(dailyBudget()).toBe(20);
     expect(liveModeEnabled()).toBe(false);
     process.env.CURSOR_APP_ID = "app_test";
     process.env.GEMINI_API_KEY = "test-key";
-    expect(dailyBudget()).toBe(900);
+    expect(dailyBudget()).toBe(expectedPublishedBudget());
     expect(liveModeEnabled()).toBe(true);
     process.env.LIVE_MODE_ENABLED = "false";
     expect(liveModeEnabled()).toBe(false);
   });
 
-  it("treats the published API runtime as a live host with a 900-call budget", async () =>
+  it("treats the published API runtime as a live host with the published daily cap", async () =>
   {
     const { liveModeEnabled } = await import("../server/gate");
     process.env.HOLD_PUBLISHED_RUNTIME = "1";
     process.env.GEMINI_API_KEY = "test-key";
-    expect(dailyBudget()).toBe(900);
+    expect(dailyBudget()).toBe(expectedPublishedBudget());
     expect(liveModeEnabled()).toBe(true);
   });
 });
+
+/**
+ * @brief Published cap for the current Pacific day, including the 1 January 2027 restore.
+ */
+function expectedPublishedBudget(): number
+{
+  const dayKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  return dayKey === "2027-01-01" ? 1200 : 300;
+}

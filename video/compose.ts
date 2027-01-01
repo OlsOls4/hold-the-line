@@ -150,12 +150,7 @@ async function renderClip(
   const start = Math.max(0, marker.tMs / 1000);
   const duration = scene.durationMs / 1000;
   const appHeight = shot.height - TOP_BAND - BOTTOM_BAND;
-  const filters = [
-    `trim=start=${start.toFixed(3)}:duration=${duration.toFixed(3)}`,
-    "setpts=PTS-STARTPTS",
-    `tpad=stop_mode=clone:stop_duration=${duration.toFixed(3)}`,
-    `trim=duration=${duration.toFixed(3)}`,
-    "setpts=PTS-STARTPTS",
+  const frameFilters = [
     `scale=${shot.width}:${appHeight}:force_original_aspect_ratio=decrease`,
     `pad=${shot.width}:${appHeight}:(ow-iw)/2:(oh-ih)/2:color=0x12110f`,
   ];
@@ -164,15 +159,56 @@ async function renderClip(
     const zoomStart = (scene.zoom.atMs / 1000).toFixed(3);
     const zoomEnd = ((scene.zoom.atMs + scene.zoom.durationMs) / 1000).toFixed(3);
     const scale = scene.zoom.scale;
-    filters.push(
+    frameFilters.push(
       `scale=w='if(between(t,${zoomStart},${zoomEnd}),iw*${scale},iw)':h='if(between(t,${zoomStart},${zoomEnd}),ih*${scale},ih)':eval=frame`,
       `crop=${shot.width}:${appHeight}:0:0`,
     );
   }
-  filters.push(`pad=${shot.width}:${shot.height}:0:${TOP_BAND}:color=0x12110f`);
-  filters.push(`scale=w='iw*(1+0.012*t/${duration.toFixed(3)})':h='ih*(1+0.012*t/${duration.toFixed(3)})':eval=frame`);
-  filters.push(`crop=${shot.width}:${shot.height}:0:0`);
-  filters.push(`fps=${shot.fps}`);
+  frameFilters.push(`pad=${shot.width}:${shot.height}:0:${TOP_BAND}:color=0x12110f`);
+  frameFilters.push(`scale=w='iw*(1+0.012*t/${duration.toFixed(3)})':h='ih*(1+0.012*t/${duration.toFixed(3)})':eval=frame`);
+  frameFilters.push(`crop=${shot.width}:${shot.height}:0:0`);
+  frameFilters.push(`fps=${shot.fps}`);
+  const holdMarker = scene.holdMarker
+    ? capture.markers.find((item) => item.name === scene.holdMarker)
+    : undefined;
+  const holdMs = scene.holdMs ?? 0;
+  if (scene.holdMarker && (!holdMarker || holdMs <= 0))
+  {
+    throw new Error(`Clip ${scene.id} needs marker ${scene.holdMarker} and a hold.`);
+  }
+  if (holdMarker && holdMs > 0)
+  {
+    const holdAt = Math.max(start, holdMarker.tMs / 1000);
+    const before = Math.max(0.04, holdAt - start);
+    const hold = holdMs / 1000;
+    const after = Math.max(0.04, duration - before - hold);
+    const graph = [
+      `[0:v]trim=start=${start.toFixed(3)}:duration=${before.toFixed(3)},setpts=PTS-STARTPTS[pre]`,
+      `[0:v]trim=start=${holdAt.toFixed(3)}:duration=0.040,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${hold.toFixed(3)},trim=duration=${hold.toFixed(3)},setpts=PTS-STARTPTS[hold]`,
+      `[0:v]trim=start=${holdAt.toFixed(3)}:duration=${after.toFixed(3)},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=${after.toFixed(3)},trim=duration=${after.toFixed(3)},setpts=PTS-STARTPTS[post]`,
+      `[pre][hold][post]concat=n=3:v=1:a=0,${frameFilters.join(",")}[v]`,
+    ].join(";");
+    await run("ffmpeg", [
+      "-y",
+      "-i", capture.videoPath,
+      "-filter_complex", graph,
+      "-map", "[v]",
+      "-an",
+      "-c:v", "libx264",
+      "-pix_fmt", "yuv420p",
+      "-r", String(shot.fps),
+      output,
+    ]);
+    return;
+  }
+  const filters = [
+    `trim=start=${start.toFixed(3)}:duration=${duration.toFixed(3)}`,
+    "setpts=PTS-STARTPTS",
+    `tpad=stop_mode=clone:stop_duration=${duration.toFixed(3)}`,
+    `trim=duration=${duration.toFixed(3)}`,
+    "setpts=PTS-STARTPTS",
+    ...frameFilters,
+  ];
   await run("ffmpeg", [
     "-y",
     "-i", capture.videoPath,
@@ -238,7 +274,7 @@ async function burnCaptions(input: string, assPath: string, output: string, shot
     "-i", bed,
     "-i", narration,
     "-filter_complex",
-    "[0]volume=0.22[bed];[1]volume=0.88[voice];[bed][voice]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.89:attack=5:release=50",
+    "[0]volume=0.22[bed];[1]volume=0.88[voice];[bed][voice]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.79:attack=5:release=50",
     mixed,
   ]);
   await run("ffmpeg", [

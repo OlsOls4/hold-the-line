@@ -22,7 +22,7 @@ Problem. Scam calls get someone to trust a story from a bank, a supplier, or a p
 
 Who it helps. People taking a worrying call, including older adults and relatives who help them, and bookkeepers asked to pay a supplier's new account. Examples are fictional.
 
-How it works. The first screen asks whether someone on the phone is asking the person to move money. The three steps are what they sent, what they are saying, and the verdict. The verdict shows the mismatched lines, one question to ask back, and the safe action: hang up, then call the bank on 159. The app never says a call is safe. A payment mock-up can be stopped with Don't pay, hang up. The app does not move money. A live check shows elapsed seconds, then local rows, then Gemini's own evidence rows, then the full verdict.
+How it works. The first screen asks whether someone on the phone is asking the person to move money. The three steps are what they sent, what they are saying, and the verdict. The verdict shows the mismatched lines, one question to ask back, and the safe action: hang up, then call the bank on 159. The app never says a call is safe. A payment mock-up can be stopped with Don't pay, hang up. The app does not move money. A live check shows elapsed seconds, then local rows. On most typed checks, Gemini's own evidence rows arrive before the full verdict. On photo checks they arrive with the verdict. They do not appear when the labelled built-in-rules fallback answers.
 
 When live mode is on, the server asks Gemini for a structured cross-check and calibrated yes/no scores, and drops any quote that is not present verbatim. If Gemini is off or fails, the same screen shows a labelled local fallback.
 

@@ -17,7 +17,7 @@ import type { ApiStatus, PaymentAction } from "../src/shared/types";
 import { analysisWarned, runAnalysis } from "./analyse";
 import { localFallbackAnalysis, provisionalEvidence } from "../src/shared/analysis";
 import { confirmPaymentLook, openPaymentLook } from "./looks";
-import { dailyBudget, liveModeEnabled, remainingBudget, takeBudgetSlots } from "./gate";
+import { dailyBudget, liveModeEnabled, publishedHost, remainingBudget, takeBudgetSlots } from "./gate";
 import {
   createLiveSession,
   createTranscribeToken,
@@ -760,7 +760,7 @@ function sendGeminiFailure(res: ServerResponse, error: unknown, code: string, me
  */
 function clientIp(req: IncomingMessage): string
 {
-  if (process.env.TRUST_PROXY === "1")
+  if (process.env.TRUST_PROXY === "1" || publishedHost())
   {
     const forwarded = req.headers["x-forwarded-for"];
     if (typeof forwarded === "string" && forwarded.trim())

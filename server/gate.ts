@@ -1,7 +1,9 @@
 import { consumeBudget, remainingPersistentBudget } from "./budget-store";
 
-const PUBLISHED_DAILY_BUDGET = 900;
+const PUBLISHED_DAILY_BUDGET = 300;
 const LOCAL_DAILY_BUDGET = 20;
+const PUBLISHED_RESTORE_DAY = "2027-01-01";
+const PUBLISHED_USED_BEFORE_RESTORE = 900;
 
 /**
  * @brief Return whether public Gemini calls are enabled.
@@ -23,19 +25,20 @@ export function liveModeEnabled(): boolean
 }
 
 /**
- * @brief Daily Gemini call budget. Local default 20. Published default 900. Zero disables live calls.
+ * @brief Daily Gemini call budget. Local default 20. Published default 300. Zero disables live calls.
+ * On 1 January 2027 Pacific the published cap is 1200, because 900 attempts were already counted that day.
  */
 export function dailyBudget(): number
 {
   const raw = process.env.LIVE_DAILY_BUDGET;
   if (raw === undefined || raw.trim() === "")
   {
-    return publishedHost() ? PUBLISHED_DAILY_BUDGET : LOCAL_DAILY_BUDGET;
+    return publishedHost() ? publishedDailyBudget() : LOCAL_DAILY_BUDGET;
   }
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 0)
   {
-    return publishedHost() ? PUBLISHED_DAILY_BUDGET : LOCAL_DAILY_BUDGET;
+    return publishedHost() ? publishedDailyBudget() : LOCAL_DAILY_BUDGET;
   }
   return Math.floor(parsed);
 }
@@ -65,8 +68,33 @@ export async function remainingBudget(): Promise<number>
 /**
  * @brief Return whether this process is the published app host.
  */
-function publishedHost(): boolean
+export function publishedHost(): boolean
 {
   return (process.env.CURSOR_APP_ID?.trim() ?? "") !== ""
     || process.env.HOLD_PUBLISHED_RUNTIME === "1";
+}
+
+/**
+ * @brief Published daily cap, including the one-day restore after the 900-call count was used up.
+ */
+function publishedDailyBudget(): number
+{
+  if (pacificDayKey() === PUBLISHED_RESTORE_DAY)
+  {
+    return PUBLISHED_DAILY_BUDGET + PUBLISHED_USED_BEFORE_RESTORE;
+  }
+  return PUBLISHED_DAILY_BUDGET;
+}
+
+/**
+ * @brief Day key in Pacific time, matching the published budget reset.
+ */
+function pacificDayKey(): string
+{
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
