@@ -1,0 +1,28 @@
+{
+  "disclosure": "Per-run timings from measured live checks. These are the raw runs behind the earlier medians. They are not invented.",
+  "sequentialBefore": {
+    "route": "/api/analyse",
+    "measuredAt": "2027-01-01",
+    "runsSeconds": [8.185, 8.713, 7.144],
+    "medianSeconds": 8.185,
+    "notes": [
+      "run 1: 8.185s source=gemini model=gemini-helium decision=gemini-decision-2 warning=True heliumMs=7640",
+      "run 2: 8.713s source=gemini model=gemini-helium decision=gemini-decision-2 warning=True heliumMs=8270",
+      "run 3: 7.144s source=gemini model=gemini-helium decision=gemini-decision-2 warning=True heliumMs=6680"
+    ]
+  },
+  "streamAfterLocalEarlyLine": {
+    "route": "/api/analyse-stream",
+    "measuredAt": "2027-01-01",
+    "earlySeconds": [0.563, 0.546, 0.493],
+    "finalSeconds": [7.180, 5.824, 7.027],
+    "medianEarlySeconds": 0.546,
+    "medianFinalSeconds": 7.027,
+    "notes": [
+      "early 0.563s final 7.180s model local-early",
+      "early 0.546s final 5.824s model local-early",
+      "early 0.493s final 7.027s model local-early"
+    ]
+  },
+  "laterLiveRuns": []
+}

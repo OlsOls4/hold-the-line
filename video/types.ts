@@ -51,6 +51,7 @@ export interface ShotScene
   source: SourceKind;
   title?: string;
   subtitle?: string;
+  url?: string;
   captions: ShotCaption[];
   zoom?: ShotZoom;
 }

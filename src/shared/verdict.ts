@@ -114,6 +114,46 @@ export function displayPayee(payee: string): string
 }
 
 /**
+ * @brief Keep a destination account only when the caller or page states it as the place money would go.
+ * An "account ending" number is the visitor's own account, not a destination.
+ * @param account Account returned by the check
+ * @param callerText What the caller said
+ * @param documentText What the page says
+ */
+export function destinationAccount(account: string, callerText: string, documentText: string): string
+{
+  const digits = (account.match(/\d{4,}/) ?? [])[0] ?? "";
+  const stated = account.trim();
+  if (!stated)
+  {
+    return "";
+  }
+  const source = `${callerText}\n${documentText}`;
+  if (digits)
+  {
+    const endingOnly = new RegExp(`account\\s+ending\\s+${digits}`, "i");
+    const destinationMention = new RegExp(
+      `(?:payee|sort code|account on file|new account|account\\s*[:#]|transfer(?:\\s+to)?|pay(?:\\s+to)?)[^\\n]{0,48}${digits}`,
+      "i",
+    );
+    if (!source.includes(digits))
+    {
+      return "";
+    }
+    if (endingOnly.test(source) && !destinationMention.test(source))
+    {
+      return "";
+    }
+    return digits;
+  }
+  if (/safe account|holding account/i.test(stated) && /safe account|holding account/i.test(source))
+  {
+    return stated;
+  }
+  return "";
+}
+
+/**
  * @brief Show the short account text without a doubled label.
  * @param account Account from the check
  */

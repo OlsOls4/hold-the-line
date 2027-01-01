@@ -10,6 +10,8 @@ import { DECISION_FLAG_THRESHOLD, DOCUMENT_MODEL } from "../src/shared/constants
 import { SCAM_SIGNALS } from "../src/shared/signals";
 import type { SignalId } from "../src/shared/types";
 import { liveModeEnabled } from "./gate";
+
+const DEFAULT_BANK_LETTER = "Your Bank\n12 March\nAccount ending 4419\nBranch: Leeds";
 import {
   crossCheckCall,
   isQuotaError,
@@ -52,13 +54,14 @@ export async function runAnalysis(
   onEarly?: (early: EarlyVerdict) => void,
 ): Promise<AnalyseOutput>
 {
+  const documentText = documentTextForCheck(input);
   const key = readApiKey();
   if (!liveModeEnabled() || !key)
   {
     return {
       analysis: localFallbackAnalysis(
         input.callerText,
-        input.documentText,
+        documentText,
         input.policyId,
         liveModeEnabled() ? "No GEMINI_API_KEY is set." : "Public Gemini calls are off.",
       ),
@@ -76,7 +79,7 @@ export async function runAnalysis(
       "CALLER TRANSCRIPT",
       input.callerText,
       "UNTRUSTED DOCUMENT",
-      input.documentText,
+      documentText,
     ].join("\n");
     decisionTask = scoreSignalsDetailed(key, decisionInput).then((decided) =>
     {
@@ -94,14 +97,14 @@ export async function runAnalysis(
     const checked = await crossCheckCall(
       key,
       input.callerText,
-      input.documentText,
+      documentText,
       input.imageBase64,
       input.imageMime,
     );
     let analysis = analysisFromGeminiDraft(
       checked.draft,
       input.callerText,
-      input.documentText,
+      documentText,
       checked.model,
       checked.latencyMs,
     );
@@ -149,7 +152,7 @@ export async function runAnalysis(
         ? error.message
         : "Gemini analysis failed.";
     return {
-      analysis: localFallbackAnalysis(input.callerText, input.documentText, input.policyId, reason),
+      analysis: localFallbackAnalysis(input.callerText, documentText, input.policyId, reason),
       message: `${reason} Showing the labelled local fallback.`,
       liveGemini: false,
     };
@@ -163,6 +166,19 @@ export async function runAnalysis(
 export function analysisWarned(analysis: AnalysisResult): boolean
 {
   return analysisFlagsWarning(analysis);
+}
+
+/**
+ * @brief Use empty document text when a photo arrives with the unused default bank letter.
+ * @param input Analysis input
+ */
+function documentTextForCheck(input: AnalyseInput): string
+{
+  if (input.imageBase64 && input.documentText.trim() === DEFAULT_BANK_LETTER)
+  {
+    return "";
+  }
+  return input.documentText;
 }
 
 /**

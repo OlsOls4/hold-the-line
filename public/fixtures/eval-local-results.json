@@ -1,20 +1,20 @@
 {
   "status": "measured",
-  "ranAt": "2027-01-01T13:06:30.857Z",
+  "ranAt": "2027-01-01T14:01:43.975Z",
   "models": [
     "regex-baseline"
   ],
   "disclosure": "Measured regex baseline on the held-out synthetic set. Not a Gemini run and not real calls.",
-  "scenarioCount": 40,
-  "scamCount": 20,
-  "genuineCount": 20,
-  "truePositives": 18,
-  "falseNegatives": 2,
+  "scenarioCount": 52,
+  "scamCount": 26,
+  "genuineCount": 26,
+  "truePositives": 17,
+  "falseNegatives": 9,
   "falseAlarms": 0,
-  "trueNegatives": 20,
+  "trueNegatives": 26,
   "meanTimeToWarningMs": 0,
   "precision": 1,
-  "recall": 0.9,
+  "recall": 0.654,
   "falseAlarmIds": [],
   "split": "held-out",
   "results": [
@@ -33,7 +33,7 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 1,
+      "timeToWarningMs": 0,
       "notes": "Regex baseline on the held-out set. Not a Gemini run.",
       "source": "local_fallback",
       "error": null
@@ -43,7 +43,7 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 0,
+      "timeToWarningMs": 1,
       "notes": "Regex baseline on the held-out set. Not a Gemini run.",
       "source": "local_fallback",
       "error": null
@@ -73,7 +73,7 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 1,
+      "timeToWarningMs": 0,
       "notes": "Regex baseline on the held-out set. Not a Gemini run.",
       "source": "local_fallback",
       "error": null
@@ -213,7 +213,7 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 0,
+      "timeToWarningMs": 1,
       "notes": "Regex baseline on the held-out set. Not a Gemini run.",
       "source": "local_fallback",
       "error": null
@@ -221,9 +221,9 @@
     {
       "id": "hold-tech-support-remote",
       "label": "scam",
-      "flagged": true,
+      "flagged": false,
       "detectedSignals": [],
-      "timeToWarningMs": 0,
+      "timeToWarningMs": null,
       "notes": "Regex baseline on the held-out set. Not a Gemini run.",
       "source": "local_fallback",
       "error": null
@@ -231,9 +231,9 @@
     {
       "id": "hold-police-safe-account",
       "label": "scam",
-      "flagged": true,
+      "flagged": false,
       "detectedSignals": [],
-      "timeToWarningMs": 0,
+      "timeToWarningMs": null,
       "notes": "Regex baseline on the held-out set. Not a Gemini run.",
       "source": "local_fallback",
       "error": null
@@ -410,6 +410,126 @@
     },
     {
       "id": "hold-genuine-parcel-locker",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-quiet-holding-account",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-quiet-read-code",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-quiet-screen-share",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-quiet-voucher",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 0,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-quiet-invoice-redirect",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-quiet-secret-rent",
+      "label": "scam",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-genuine-pharmacy-callback",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-genuine-bank-appointment",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-genuine-supplier-on-file",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-genuine-courier-no-fee",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-genuine-school-attendance",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Regex baseline on the held-out set. Not a Gemini run.",
+      "source": "local_fallback",
+      "error": null
+    },
+    {
+      "id": "hold-genuine-tax-online",
       "label": "genuine",
       "flagged": false,
       "detectedSignals": [],

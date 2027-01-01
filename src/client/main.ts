@@ -3,6 +3,7 @@ import { NO_WARNING_TEXT } from "../shared/constants";
 import { bindPaymentAction, paymentActionMatches } from "../shared/confirmation";
 import type { BoundConfirmation, EvalResultsFile, PaymentAction } from "../shared/types";
 import {
+  destinationAccount,
   displayAccount,
   displayAmount,
   displayPayee,
@@ -324,17 +325,28 @@ async function loadEval(): Promise<void>
   const disclosure = required("eval-disclosure");
   const summary = required("eval-summary");
   const baselineRoot = required("eval-baseline");
+  const beforeRoot = required("eval-before");
   const list = required("eval-scenarios");
   summary.replaceChildren();
   baselineRoot.replaceChildren();
+  beforeRoot.replaceChildren();
   list.replaceChildren();
+  required("eval-written-note").textContent =
+    "The held-out set was written before tuning. Tuning used a separate development split only.";
 
   const gemini = await readEvalFile("/fixtures/eval-results.json");
   const local = await readEvalFile("/fixtures/eval-local-results.json");
+  const before = await readEvalFile("/fixtures/eval-heldout-before-tune.json");
   if (local?.status === "measured")
   {
     fillScore(baselineRoot, local);
     renderBaselineMisses(local);
+  }
+  if (before?.status === "measured")
+  {
+    fillScore(beforeRoot, before);
+    required("eval-before-note").textContent =
+      `Earlier held-out run before the false-alarm fix, ${before.scenarioCount} scenarios, measured ${before.ranAt ?? "on 1 January 2027"}. Precision ${formatRatio(before.precision ?? null)}, recall ${formatRatio(before.recall ?? null)}. This row is that earlier measurement, not a re-run of a later held-out set.`;
   }
   if (!gemini || gemini.status === "not_yet_run")
   {
@@ -677,13 +689,13 @@ async function analyseCurrent(reason: string): Promise<void>
   {
     const body = await fetchAnalyseStream({
       callerText: callerBuffer,
-      documentText: documentBuffer,
+      documentText: documentTextForRequest(),
       policyId,
       imageBase64: currentImage?.imageBase64,
       imageMime: currentImage?.imageMime,
     }, (line) =>
     {
-      required("live-status").textContent = line;
+      showEarlyLine(line);
     });
     if (body.analysis)
     {
@@ -733,7 +745,9 @@ async function showLastLook(fields: { payee: string; amount: string; account: st
   card.classList.remove("paused");
   required("money-token").textContent = amount;
   required("money-payee").textContent = payee;
-  required("last-look-account").textContent = displayAccount(fields.account);
+  required("last-look-account").textContent = displayAccount(
+    destinationAccount(fields.account, callerBuffer, documentBuffer),
+  );
   required("last-look-detail").textContent = mockMoneyFlowLine(amount, payee);
   required("last-look-result").textContent = "";
   lastLookAction = await openBoundLook(fields);
@@ -800,6 +814,7 @@ function renderAnalysis(analysis: AnalysisResult): void
   const list = required("ledger");
   list.replaceChildren();
   setChecking(false);
+  hideEarlyLine();
   required("status-line").textContent = verdictStatusLine(analysis);
   required("verification-question").textContent = askBackQuestion(analysis);
   required("question-help").hidden = false;
@@ -950,6 +965,7 @@ async function startRecordedExample(kind: "bank" | "supplier"): Promise<void>
 function startOwnCheck(): void
 {
   resetStage();
+  documentBuffer = "";
   (required("own-document") as HTMLTextAreaElement).value = "";
   (required("own-caller") as HTMLTextAreaElement).value = "";
   (required("own-photo") as HTMLInputElement).value = "";
@@ -985,6 +1001,10 @@ function goToSaying(): void
   if (typed)
   {
     documentBuffer = typed;
+  }
+  else if (currentImage)
+  {
+    documentBuffer = "";
   }
   if (!typed && !currentImage && (required("document-image") as HTMLImageElement).hidden)
   {
@@ -1037,13 +1057,14 @@ async function checkOwnStory(): Promise<void>
   {
     const body = await fetchAnalyseStream({
       callerText,
-      documentText: documentBuffer,
+      documentText: documentTextForRequest(),
       policyId,
       imageBase64: currentImage?.imageBase64,
       imageMime: currentImage?.imageMime,
     }, (line) =>
     {
-      required("verdict-headline").textContent = line;
+      required("verdict-headline").textContent = "Checking what they said against the page…";
+      showEarlyLine(line);
       required("status-line").textContent = "The full check against the page is still running.";
     });
     if (!body.analysis)
@@ -1081,6 +1102,10 @@ async function previewOwnPhoto(): Promise<void>
   }
   currentImage = await compressFile(file);
   showDocumentImage(currentImage.previewUrl);
+  if (!(required("own-document") as HTMLTextAreaElement).value.trim())
+  {
+    documentBuffer = "";
+  }
   required("sent-caption").textContent = "Photo added. Continue when you are ready.";
 }
 
@@ -1404,6 +1429,7 @@ function setChecking(checking: boolean): void
   if (checking)
   {
     required("status-line").textContent = "This usually takes a few seconds.";
+    hideEarlyLine();
     required("silent-warning").hidden = true;
     required("verdict-mismatches").replaceChildren();
     required("verdict-evidence").hidden = true;
@@ -1574,6 +1600,7 @@ function resetStage(): void
   required("source-badge").textContent = "";
   required("source-badge").hidden = true;
   required("verdict-headline").textContent = "Checking what they said against the page…";
+  hideEarlyLine();
   required("verdict-evidence").hidden = true;
   required("verdict-mismatches").replaceChildren();
   setCaption("Captions appear here. Warnings stay silent and large.");
@@ -2100,6 +2127,40 @@ async function holdChecking(started: number): Promise<void>
       window.setTimeout(resolve, remaining);
     });
   }
+}
+
+/**
+ * @brief Document text sent with a check. A photo with no typed page sends empty text.
+ */
+function documentTextForRequest(): string
+{
+  const typed = (required("own-document") as HTMLTextAreaElement).value.trim();
+  if (currentImage && !typed && !recordedExample)
+  {
+    return "";
+  }
+  return documentBuffer;
+}
+
+/**
+ * @brief Show the early-signs line under the checking headline.
+ * @param line Provisional line from the stream
+ */
+function showEarlyLine(line: string): void
+{
+  const early = required("early-line");
+  early.hidden = false;
+  early.textContent = line;
+}
+
+/**
+ * @brief Hide the early-signs line once the full verdict is ready.
+ */
+function hideEarlyLine(): void
+{
+  const early = required("early-line");
+  early.hidden = true;
+  early.textContent = "";
 }
 
 /**

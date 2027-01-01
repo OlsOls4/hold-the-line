@@ -75,11 +75,11 @@
         { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
         { "op": "waitFor", "selector": "#source-badge", "text": "Gemini", "timeoutMs": 30000 },
         { "op": "waitFor", "selector": "#source-badge", "notText": "built-in rules", "timeoutMs": 5000 },
-        { "op": "scroll", "selector": "#verdict-headline" },
+        { "op": "scroll", "selector": "#verdict-image" },
         { "op": "mark", "name": "result" },
-        { "op": "drift", "timeoutMs": 6000 },
+        { "op": "drift", "timeoutMs": 7000 },
         { "op": "scroll", "selector": "#verdict-mismatches" },
-        { "op": "drift", "timeoutMs": 9000 }
+        { "op": "drift", "timeoutMs": 8000 }
       ]
     },
     {
@@ -104,7 +104,8 @@
       "source": "replay",
       "captions": [
         { "atMs": 0, "durationMs": 5000, "text": "“This won't send any money. Just tap the button.”" },
-        { "atMs": 5000, "durationMs": 3500, "text": "Hold the Line checks what a caller says against the page in front of you." }
+        { "atMs": 5000, "durationMs": 3500, "text": "Hold the Line checks what a caller says against the page in front of you." },
+        { "atMs": 8500, "durationMs": 5500, "text": "The page and the caller’s words are checked side by side." }
       ]
     },
     {
@@ -115,8 +116,8 @@
       "fromMarker": "saying",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 9600, "text": "Step 2 shows the caller’s own words." },
-        { "atMs": 9600, "durationMs": 2400, "text": "The screen says Confirm transfer. The caller said it would not send money." }
+        { "atMs": 0, "durationMs": 7000, "text": "Step 2 shows the caller’s own words." },
+        { "atMs": 7000, "durationMs": 5000, "text": "The screen says Confirm transfer. The caller said it would not send money." }
       ]
     },
     {
@@ -161,7 +162,6 @@
       "session": "poison",
       "fromMarker": "result",
       "source": "challenge",
-      "zoom": { "atMs": 0, "durationMs": 14000, "scale": 1.18 },
       "captions": [
         { "atMs": 0, "durationMs": 14000, "text": "A poisoned letter tries to instruct the app. That instruction is ignored." }
       ]
@@ -184,6 +184,7 @@
       "source": "card",
       "title": "Hold the Line",
       "subtitle": "Hang up, then call 159 yourself.",
+      "url": "https://hold-the-line-2c88.apps.grok.bot",
       "captions": [
         { "atMs": 0, "durationMs": 8000, "text": "If you are worried, hang up and call 159 yourself." }
       ]

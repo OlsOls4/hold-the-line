@@ -91,6 +91,7 @@
       <section id="screen-verdict" class="screen" hidden aria-labelledby="verdict-headline">
         <p class="progress" aria-label="Step 3 of 3"><span class="rule on"></span><span class="rule on"></span><span class="rule on"></span><span class="now">Step 3 of 3</span></p>
         <h1 id="verdict-headline">Checking what they said against the page…</h1>
+        <p id="early-line" class="early-line" hidden></p>
         <p id="status-line" class="lede">This usually takes a few seconds.</p>
         <p id="silent-warning" class="warning" hidden role="alert">Pause. Do not move money or share a code.</p>
 
@@ -251,16 +252,22 @@ Amount: £2,400.00</textarea>
         <section id="eval" class="judge-block" aria-labelledby="eval-heading">
           <h2 id="eval-heading">Evaluation</h2>
           <p id="eval-disclosure" class="fine">Loading evaluation…</p>
+          <p id="eval-written-note" class="fine">The held-out set was written before tuning. Tuning used a separate development split only.</p>
           <table id="eval-table" class="eval-table">
             <thead>
               <tr><th></th><th>Regex</th><th>Gemini</th></tr>
             </thead>
             <tbody id="eval-table-body"></tbody>
           </table>
-          <dl id="eval-baseline" class="eval-summary" hidden></dl>
+          <h3>Regex baseline</h3>
+          <dl id="eval-baseline" class="eval-summary"></dl>
           <p id="eval-baseline-miss" class="fine"></p>
           <ol id="eval-baseline-scenarios" class="plain-list" hidden></ol>
-          <dl id="eval-summary" class="eval-summary" hidden></dl>
+          <h3>Gemini before tuning</h3>
+          <p id="eval-before-note" class="fine"></p>
+          <dl id="eval-before" class="eval-summary"></dl>
+          <h3>Gemini held-out re-run</h3>
+          <dl id="eval-summary" class="eval-summary"></dl>
           <ol id="eval-scenarios" class="plain-list" hidden></ol>
         </section>
       </section>
