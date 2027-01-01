@@ -62,7 +62,7 @@ export const MAX_DOCUMENT_CHARS = 12000;
 export const MAX_IMAGE_BYTES = 1_800_000;
 export const LIVE_TOKEN_TTL_MS = 30 * 60 * 1000;
 export const LIVE_SESSION_MAX_MS = 8 * 60 * 1000;
-export const SESSION_RATE_LIMIT = 40;
+export const SESSION_RATE_LIMIT = 80;
 export const SESSION_RATE_WINDOW_MS = 60 * 60 * 1000;
 export const HANG_UP_THEN_159 =
   "Hang up, then call 159 yourself, or the number on your card. Do not use a number the caller gave you.";

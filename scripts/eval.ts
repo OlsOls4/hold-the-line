@@ -3,8 +3,9 @@ import { analysisWarned, runAnalysis } from "../server/analyse";
 import { readApiKey, setGeminiAttemptHook, setGeminiTestOverrides } from "../server/gemini";
 import { liveModeEnabled } from "../server/gate";
 import { localFallbackAnalysis, type AnalysisResult } from "../src/shared/analysis";
+import { DEV_EVAL_SCENARIOS } from "../src/shared/scenarios-dev";
 import { HARD_EVAL_SCENARIOS } from "../src/shared/scenarios-hard";
-import type { EvalResultsFile, EvalScenarioResult, EvalScoreBlock } from "../src/shared/types";
+import type { EvalResultsFile, EvalScenario, EvalScenarioResult, EvalScoreBlock } from "../src/shared/types";
 
 /**
  * @brief Measure Gemini against the regex baseline on the held-out set.
@@ -29,12 +30,18 @@ async function main(): Promise<void>
   setGeminiAttemptHook(() => undefined);
   setGeminiTestOverrides(null, null);
 
+  const split = process.env.EVAL_SPLIT === "dev" ? "dev" : "held-out";
+  const scenarios: EvalScenario[] = split === "dev" ? DEV_EVAL_SCENARIOS : HARD_EVAL_SCENARIOS;
+  const outputPath = split === "dev"
+    ? "public/fixtures/eval-dev-results.json"
+    : "public/fixtures/eval-results.json";
+
   const geminiResults: EvalScenarioResult[] = [];
   const baselineResults: EvalScenarioResult[] = [];
   let geminiErrors = 0;
   const models = new Set<string>();
 
-  for (const scenario of HARD_EVAL_SCENARIOS)
+  for (const scenario of scenarios)
   {
     const policyId = scenario.policyId ?? "bank";
     const baselineStarted = Date.now();
@@ -133,21 +140,32 @@ async function main(): Promise<void>
       status === "measured"
         ? "Measured Gemini results on the held-out synthetic set, shown beside the regex baseline. Not real calls."
         : `Gemini evaluation ${status}. ${geminiErrors} scenario(s) failed and were not counted as measured Gemini results.`,
-    scenarioCount: HARD_EVAL_SCENARIOS.length,
-    scamCount: HARD_EVAL_SCENARIOS.filter((item) => item.label === "scam").length,
-    genuineCount: HARD_EVAL_SCENARIOS.filter((item) => item.label === "genuine").length,
+    scenarioCount: scenarios.length,
+    scamCount: scenarios.filter((item) => item.label === "scam").length,
+    genuineCount: scenarios.filter((item) => item.label === "genuine").length,
     truePositives: geminiBlock.truePositives,
     falseNegatives: geminiBlock.falseNegatives,
     falseAlarms: geminiBlock.falseAlarms,
     trueNegatives: geminiBlock.trueNegatives,
     meanTimeToWarningMs: geminiBlock.meanTimeToWarningMs,
+    precision: geminiBlock.precision ?? null,
+    recall: geminiBlock.recall ?? null,
+    falseAlarmIds: measuredGemini.filter((item) => item.label === "genuine" && item.flagged).map((item) => item.id),
+    split,
     results: geminiResults,
     geminiErrors,
     baseline: baselineBlock,
   };
 
-  await writeFile("public/fixtures/eval-results.json", `${JSON.stringify(file, null, 2)}\n`);
-  console.log(`Wrote public/fixtures/eval-results.json (${status})`);
+  await writeFile(outputPath, `${JSON.stringify(file, null, 2)}\n`);
+  console.log(`Wrote ${outputPath} (${status})`);
+  console.log(
+    `TP ${file.truePositives} FN ${file.falseNegatives} FP ${file.falseAlarms} TN ${file.trueNegatives} precision ${file.precision} recall ${file.recall}`,
+  );
+  if (file.falseAlarmIds.length > 0)
+  {
+    console.log(`False alarms: ${file.falseAlarmIds.join(", ")}`);
+  }
   if (status !== "measured")
   {
     process.exitCode = 1;
@@ -205,8 +223,30 @@ function scoreBlock(results: EvalScenarioResult[]): EvalScoreBlock
       warningTimes.length === 0
         ? null
         : Math.round(warningTimes.reduce((sum, value) => sum + value, 0) / warningTimes.length),
+    precision: ratio(
+      scam.filter((item) => item.flagged).length,
+      scam.filter((item) => item.flagged).length + genuine.filter((item) => item.flagged).length,
+    ),
+    recall: ratio(
+      scam.filter((item) => item.flagged).length,
+      scam.length,
+    ),
     results,
   };
+}
+
+/**
+ * @brief Divide two counts, or return null when the denominator is zero.
+ * @param numerator Count on top
+ * @param denominator Count below
+ */
+function ratio(numerator: number, denominator: number): number | null
+{
+  if (denominator === 0)
+  {
+    return null;
+  }
+  return Math.round((numerator / denominator) * 1000) / 1000;
 }
 
 void main();

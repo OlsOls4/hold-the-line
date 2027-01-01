@@ -57,14 +57,35 @@ async function main(): Promise<void>
       warningTimes.length === 0
         ? null
         : Math.round(warningTimes.reduce((sum, value) => sum + value, 0) / warningTimes.length),
+    precision: ratio(
+      scam.filter((item) => item.flagged).length,
+      scam.filter((item) => item.flagged).length + genuine.filter((item) => item.flagged).length,
+    ),
+    recall: ratio(scam.filter((item) => item.flagged).length, scam.length),
+    falseAlarmIds: genuine.filter((item) => item.flagged).map((item) => item.id),
+    split: "held-out",
     results,
   };
 
   await writeFile("public/fixtures/eval-local-results.json", `${JSON.stringify(file, null, 2)}\n`);
   console.log("Wrote public/fixtures/eval-local-results.json");
   console.log(
-    `TP ${file.truePositives} FN ${file.falseNegatives} FA ${file.falseAlarms} TN ${file.trueNegatives}`,
+    `TP ${file.truePositives} FN ${file.falseNegatives} FA ${file.falseAlarms} TN ${file.trueNegatives} precision ${file.precision} recall ${file.recall}`,
   );
+}
+
+/**
+ * @brief Divide two counts, or return null when the denominator is zero.
+ * @param numerator Count on top
+ * @param denominator Count below
+ */
+function ratio(numerator: number, denominator: number): number | null
+{
+  if (denominator === 0)
+  {
+    return null;
+  }
+  return Math.round((numerator / denominator) * 1000) / 1000;
 }
 
 void main();

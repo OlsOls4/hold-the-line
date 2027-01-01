@@ -182,6 +182,8 @@ export interface EvalScoreBlock
   falseAlarms: number | null;
   trueNegatives: number | null;
   meanTimeToWarningMs: number | null;
+  precision?: number | null;
+  recall?: number | null;
   results: EvalScenarioResult[];
 }
 
@@ -199,6 +201,10 @@ export interface EvalResultsFile
   falseAlarms: number | null;
   trueNegatives: number | null;
   meanTimeToWarningMs: number | null;
+  precision: number | null;
+  recall: number | null;
+  falseAlarmIds: string[];
+  split?: "held-out" | "dev";
   results: EvalScenarioResult[];
   geminiErrors?: number;
   baseline?: EvalScoreBlock;

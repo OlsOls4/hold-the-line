@@ -63,7 +63,7 @@ var init_constants = __esm({
     MAX_IMAGE_BYTES = 18e5;
     LIVE_TOKEN_TTL_MS = 30 * 60 * 1e3;
     LIVE_SESSION_MAX_MS = 8 * 60 * 1e3;
-    SESSION_RATE_LIMIT = 40;
+    SESSION_RATE_LIMIT = 80;
     SESSION_RATE_WINDOW_MS = 60 * 60 * 1e3;
   }
 });
@@ -789,7 +789,7 @@ function pacificDayKey() {
 }
 
 // server/gate.ts
-var PUBLISHED_DAILY_BUDGET = 150;
+var PUBLISHED_DAILY_BUDGET = 360;
 var LOCAL_DAILY_BUDGET = 20;
 function liveModeEnabled() {
   const value = process.env.LIVE_MODE_ENABLED?.trim().toLowerCase();

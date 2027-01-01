@@ -1874,6 +1874,8 @@ function fillScore(root: HTMLElement, file: EvalResultsFile): void
   addSummary(root, "False negatives", formatCount(file.falseNegatives));
   addSummary(root, "False alarms", formatCount(file.falseAlarms));
   addSummary(root, "True negatives", formatCount(file.trueNegatives));
+  addSummary(root, "Precision", formatRatio(file.precision ?? null));
+  addSummary(root, "Recall", formatRatio(file.recall ?? null));
 }
 
 /**
@@ -1900,6 +1902,15 @@ function addSummary(root: HTMLElement, label: string, value: string): void
 function formatCount(value: number | null): string
 {
   return value === null ? "not measured" : String(value);
+}
+
+/**
+ * @brief Format a nullable precision or recall value.
+ * @param value Ratio or null
+ */
+function formatRatio(value: number | null): string
+{
+  return value === null ? "not measured" : value.toFixed(3);
 }
 
 /**

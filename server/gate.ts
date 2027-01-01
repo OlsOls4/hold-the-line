@@ -1,6 +1,6 @@
 import { consumeBudget, remainingPersistentBudget } from "./budget-store";
 
-const PUBLISHED_DAILY_BUDGET = 150;
+const PUBLISHED_DAILY_BUDGET = 360;
 const LOCAL_DAILY_BUDGET = 20;
 
 /**
@@ -23,7 +23,7 @@ export function liveModeEnabled(): boolean
 }
 
 /**
- * @brief Daily Gemini call budget. Local default 20. Published default 150. Zero disables live calls.
+ * @brief Daily Gemini call budget. Local default 20. Published default 360. Zero disables live calls.
  */
 export function dailyBudget(): number
 {
