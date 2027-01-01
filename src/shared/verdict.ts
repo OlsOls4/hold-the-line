@@ -10,6 +10,7 @@ const BARE_HEADER =
   /^(your bank|branch\s*:|account ending|\d{1,2}\s+\w+|banking)$/i;
 const SECRECY_CLAIM = /secret|don't tell|do not tell|accounts team|anyone at the branch/i;
 const UNKNOWN_AMOUNT = /unknown|not stated|not specified|unspecified|n\/a|\bnone\b|not given/i;
+const GENERIC_DESTINATION = /^(the |a |an )?(safe|secure|holding|new) account$/i;
 
 /**
  * @brief True when a caller quote is only a greeting or self-introduction.
@@ -116,13 +117,14 @@ export function displayPayee(payee: string): string
 /**
  * @brief Keep a payee only when that name appears on the document or screen.
  * A name taken only from the caller's words is not shown as the destination.
+ * A phrase such as "safe account" is not a named payee, even when the page uses those words.
  * @param payee Payee returned by the check
  * @param documentText What the page says
  */
 export function documentPayee(payee: string, documentText: string): string
 {
   const shown = displayPayee(payee);
-  if (shown === "Payee not stated")
+  if (shown === "Payee not stated" || GENERIC_DESTINATION.test(shown))
   {
     return "";
   }
