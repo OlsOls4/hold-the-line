@@ -675,25 +675,23 @@ async function analyseCurrent(reason: string): Promise<void>
 {
   try
   {
-    const response = await fetch("/api/analyse", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        callerText: callerBuffer,
-        documentText: documentBuffer,
-        policyId,
-        imageBase64: currentImage?.imageBase64,
-        imageMime: currentImage?.imageMime,
-      }),
+    const body = await fetchAnalyseStream({
+      callerText: callerBuffer,
+      documentText: documentBuffer,
+      policyId,
+      imageBase64: currentImage?.imageBase64,
+      imageMime: currentImage?.imageMime,
+    }, (line) =>
+    {
+      required("live-status").textContent = line;
     });
-    const body = (await response.json()) as { analysis?: AnalysisResult; message?: string };
     if (body.analysis)
     {
       renderAnalysis(body.analysis);
       required("live-status").textContent = `${reason} ${body.message || ""}`.trim();
       return;
     }
-    required("live-status").textContent = quotaMessage(response.status, body.message);
+    required("live-status").textContent = body.message || "The check could not finish.";
   }
   catch
   {
@@ -1037,23 +1035,22 @@ async function checkOwnStory(): Promise<void>
   }
   try
   {
-    const response = await fetch("/api/analyse", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        callerText,
-        documentText: documentBuffer,
-        policyId,
-        imageBase64: currentImage?.imageBase64,
-        imageMime: currentImage?.imageMime,
-      }),
+    const body = await fetchAnalyseStream({
+      callerText,
+      documentText: documentBuffer,
+      policyId,
+      imageBase64: currentImage?.imageBase64,
+      imageMime: currentImage?.imageMime,
+    }, (line) =>
+    {
+      required("verdict-headline").textContent = line;
+      required("status-line").textContent = "The full check against the page is still running.";
     });
-    const body = (await response.json()) as { analysis?: AnalysisResult; message?: string };
-    if (!response.ok || !body.analysis)
+    if (!body.analysis)
     {
       setChecking(false);
       required("verdict-headline").textContent = "The check could not finish";
-      required("status-line").textContent = quotaMessage(response.status, body.message);
+      required("status-line").textContent = body.message || "The check could not finish.";
       return;
     }
     await holdChecking(checkingStarted);
@@ -1939,6 +1936,154 @@ function boxFromPayload(
     return null;
   }
   return { ymin, xmin, ymax, xmax };
+}
+
+/**
+ * @brief Ask the server for a streamed check and surface the early Decision line.
+ * @param input Caller, document and optional image
+ * @param onEarly Called when the provisional line arrives
+ */
+async function fetchAnalyseStream(
+  input: {
+    callerText: string;
+    documentText: string;
+    policyId: string;
+    imageBase64?: string;
+    imageMime?: string;
+  },
+  onEarly: (line: string) => void,
+): Promise<{ analysis?: AnalysisResult; message?: string }>
+{
+  const response = await fetch("/api/analyse-stream", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const contentType = response.headers.get("content-type") || "";
+  if (response.status === 404 || !contentType.includes("text/event-stream"))
+  {
+    if (response.status === 404)
+    {
+      return fetchAnalyseOnce(input);
+    }
+    const body = (await response.json()) as { analysis?: AnalysisResult; message?: string };
+    return {
+      analysis: body.analysis,
+      message: body.message || quotaMessage(response.status, body.message),
+    };
+  }
+  if (!response.body)
+  {
+    return { message: "The checking service returned an empty stream." };
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let finalBody: { analysis?: AnalysisResult; message?: string } = {};
+  while (true)
+  {
+    const chunk = await reader.read();
+    if (chunk.done)
+    {
+      break;
+    }
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop() ?? "";
+    for (const part of parts)
+    {
+      const event = parseSseEvent(part);
+      if (!event)
+      {
+        continue;
+      }
+      if (event.name === "early" && typeof event.data.line === "string")
+      {
+        onEarly(event.data.line);
+      }
+      if (event.name === "final")
+      {
+        finalBody = {
+          analysis: isAnalysisResult(event.data.analysis) ? event.data.analysis : undefined,
+          message: typeof event.data.message === "string" ? event.data.message : undefined,
+        };
+      }
+    }
+  }
+  return finalBody;
+}
+
+/**
+ * @brief Fall back to the non-streaming analyse route.
+ * @param input Caller, document and optional image
+ */
+async function fetchAnalyseOnce(
+  input: {
+    callerText: string;
+    documentText: string;
+    policyId: string;
+    imageBase64?: string;
+    imageMime?: string;
+  },
+): Promise<{ analysis?: AnalysisResult; message?: string }>
+{
+  const response = await fetch("/api/analyse", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const body = (await response.json()) as { analysis?: AnalysisResult; message?: string };
+  return {
+    analysis: body.analysis,
+    message: body.message || quotaMessage(response.status, body.message),
+  };
+}
+
+/**
+ * @brief Return whether a streamed payload is an analysis result.
+ * @param value Parsed JSON value
+ */
+function isAnalysisResult(value: unknown): value is AnalysisResult
+{
+  if (!value || typeof value !== "object" || Array.isArray(value))
+  {
+    return false;
+  }
+  const record = value as { source?: unknown; claims?: unknown };
+  return (record.source === "gemini" || record.source === "local_fallback") && Array.isArray(record.claims);
+}
+
+/**
+ * @brief Parse one server-sent event block.
+ * @param block Raw event text
+ */
+function parseSseEvent(block: string): { name: string; data: Record<string, unknown> } | null
+{
+  const lines = block.split("\n");
+  let name = "message";
+  let dataLine = "";
+  for (const line of lines)
+  {
+    if (line.startsWith("event:"))
+    {
+      name = line.slice(6).trim();
+    }
+    if (line.startsWith("data:"))
+    {
+      dataLine += line.slice(5).trim();
+    }
+  }
+  if (!dataLine)
+  {
+    return null;
+  }
+  const parsed: unknown = JSON.parse(dataLine);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+  {
+    return null;
+  }
+  return { name, data: parsed as Record<string, unknown> };
 }
 
 /**

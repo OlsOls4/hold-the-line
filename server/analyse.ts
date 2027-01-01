@@ -15,6 +15,7 @@ import {
   isQuotaError,
   readApiKey,
   scoreSignalsDetailed,
+  type DecisionScoreResult,
 } from "./gemini";
 
 export interface AnalyseInput
@@ -33,11 +34,23 @@ export interface AnalyseOutput
   liveGemini: boolean;
 }
 
+export interface EarlyVerdict
+{
+  line: string;
+  flaggedSignals: SignalId[];
+  elapsedMs: number;
+  decisionModel: string;
+}
+
 /**
  * @brief Run the shared analysis pipeline used by challenge, live capture, record and eval.
  * @param input Caller text, document text and optional image
+ * @param onEarly Optional callback fired when Decision 2 returns a provisional triage
  */
-export async function runAnalysis(input: AnalyseInput): Promise<AnalyseOutput>
+export async function runAnalysis(
+  input: AnalyseInput,
+  onEarly?: (early: EarlyVerdict) => void,
+): Promise<AnalyseOutput>
 {
   const key = readApiKey();
   if (!liveModeEnabled() || !key)
@@ -55,8 +68,29 @@ export async function runAnalysis(input: AnalyseInput): Promise<AnalyseOutput>
     };
   }
 
+  let decisionTask: Promise<{ decided: DecisionScoreResult; scores: DecisionScore[] }> | null = null;
   try
   {
+    const started = Date.now();
+    const decisionInput = [
+      "CALLER TRANSCRIPT",
+      input.callerText,
+      "UNTRUSTED DOCUMENT",
+      input.documentText,
+    ].join("\n");
+    decisionTask = scoreSignalsDetailed(key, decisionInput).then((decided) =>
+    {
+      const scores = toDecisionScores(decided.scores);
+      const flaggedSignals = scores.filter((score) => score.flagged).map((score) => score.id);
+      onEarly?.({
+        line: earlyVerdictLine(flaggedSignals),
+        flaggedSignals,
+        elapsedMs: Date.now() - started,
+        decisionModel: decided.model,
+      });
+      return { decided, scores };
+    });
+
     const checked = await crossCheckCall(
       key,
       input.callerText,
@@ -74,14 +108,8 @@ export async function runAnalysis(input: AnalyseInput): Promise<AnalyseOutput>
 
     try
     {
-      const decisionInput = [
-        "CALLER TRANSCRIPT",
-        input.callerText,
-        "UNTRUSTED DOCUMENT",
-        analysis.documentText || input.documentText,
-      ].join("\n");
-      const decided = await scoreSignalsDetailed(key, decisionInput);
-      analysis = attachDecisionScores(analysis, toDecisionScores(decided.scores), decided.model);
+      const decision = await decisionTask;
+      analysis = attachDecisionScores(analysis, decision.scores, decision.decided.model);
     }
     catch (error)
     {
@@ -114,6 +142,7 @@ export async function runAnalysis(input: AnalyseInput): Promise<AnalyseOutput>
   }
   catch (error)
   {
+    await decisionTask?.catch(() => undefined);
     const reason = isQuotaError(error) || (error instanceof Error && error.message === "quota")
       ? "Gemini is rate-limited or today's call budget is used up. Replay still works."
       : error instanceof Error
@@ -134,6 +163,20 @@ export async function runAnalysis(input: AnalyseInput): Promise<AnalyseOutput>
 export function analysisWarned(analysis: AnalysisResult): boolean
 {
   return analysisFlagsWarning(analysis);
+}
+
+/**
+ * @brief Build the provisional line shown while the full cross-check is still running.
+ * @param flaggedSignals Decision signals that crossed the flag threshold
+ */
+function earlyVerdictLine(flaggedSignals: SignalId[]): string
+{
+  if (flaggedSignals.length === 0)
+  {
+    return "Checking... early signs: none flagged yet. This does not mean the call is safe.";
+  }
+  const labels = flaggedSignals.map((id) => id.replaceAll("_", " ")).join(", ");
+  return `Checking... early signs: ${labels}.`;
 }
 
 /**

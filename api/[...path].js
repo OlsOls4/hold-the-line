@@ -63,7 +63,7 @@ var init_constants = __esm({
     MAX_IMAGE_BYTES = 18e5;
     LIVE_TOKEN_TTL_MS = 30 * 60 * 1e3;
     LIVE_SESSION_MAX_MS = 8 * 60 * 1e3;
-    SESSION_RATE_LIMIT = 80;
+    SESSION_RATE_LIMIT = 200;
     SESSION_RATE_WINDOW_MS = 60 * 60 * 1e3;
   }
 });
@@ -1286,7 +1286,7 @@ function normaliseImageMime(mime) {
 }
 
 // server/analyse.ts
-async function runAnalysis(input) {
+async function runAnalysis(input, onEarly) {
   const key = readApiKey();
   if (!liveModeEnabled() || !key) {
     return {
@@ -1300,7 +1300,26 @@ async function runAnalysis(input) {
       liveGemini: false
     };
   }
+  let decisionTask = null;
   try {
+    const started = Date.now();
+    const decisionInput = [
+      "CALLER TRANSCRIPT",
+      input.callerText,
+      "UNTRUSTED DOCUMENT",
+      input.documentText
+    ].join("\n");
+    decisionTask = scoreSignalsDetailed(key, decisionInput).then((decided) => {
+      const scores = toDecisionScores(decided.scores);
+      const flaggedSignals = scores.filter((score) => score.flagged).map((score) => score.id);
+      onEarly?.({
+        line: earlyVerdictLine(flaggedSignals),
+        flaggedSignals,
+        elapsedMs: Date.now() - started,
+        decisionModel: decided.model
+      });
+      return { decided, scores };
+    });
     const checked = await crossCheckCall(
       key,
       input.callerText,
@@ -1316,14 +1335,8 @@ async function runAnalysis(input) {
       checked.latencyMs
     );
     try {
-      const decisionInput = [
-        "CALLER TRANSCRIPT",
-        input.callerText,
-        "UNTRUSTED DOCUMENT",
-        analysis.documentText || input.documentText
-      ].join("\n");
-      const decided = await scoreSignalsDetailed(key, decisionInput);
-      analysis = attachDecisionScores(analysis, toDecisionScores(decided.scores), decided.model);
+      const decision = await decisionTask;
+      analysis = attachDecisionScores(analysis, decision.scores, decision.decided.model);
     } catch (error) {
       analysis = {
         ...analysis,
@@ -1344,6 +1357,7 @@ async function runAnalysis(input) {
       liveGemini: true
     };
   } catch (error) {
+    await decisionTask?.catch(() => void 0);
     const reason = isQuotaError(error) || error instanceof Error && error.message === "quota" ? "Gemini is rate-limited or today's call budget is used up. Replay still works." : error instanceof Error ? error.message : "Gemini analysis failed.";
     return {
       analysis: localFallbackAnalysis(input.callerText, input.documentText, input.policyId, reason),
@@ -1351,6 +1365,13 @@ async function runAnalysis(input) {
       liveGemini: false
     };
   }
+}
+function earlyVerdictLine(flaggedSignals) {
+  if (flaggedSignals.length === 0) {
+    return "Checking... early signs: none flagged yet. This does not mean the call is safe.";
+  }
+  const labels = flaggedSignals.map((id) => id.replaceAll("_", " ")).join(", ");
+  return `Checking... early signs: ${labels}.`;
 }
 function toDecisionScores(scores) {
   return SCAM_SIGNALS.flatMap((signal) => {
@@ -1480,6 +1501,10 @@ async function handleApi(req, res, url) {
   }
   if (req.method === "POST" && (url.pathname === "/api/challenge" || url.pathname === "/api/analyse")) {
     await handleAnalyse(req, res);
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/api/analyse-stream") {
+    await handleAnalyseStream(req, res);
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/look") {
@@ -1757,6 +1782,68 @@ async function handleAnalyse(req, res) {
     imageMime
   });
   sendJson(res, 200, result);
+}
+async function handleAnalyseStream(req, res) {
+  const body = await readJson(req);
+  const callerText = typeof body.callerText === "string" ? body.callerText : "";
+  const documentText = typeof body.documentText === "string" ? body.documentText : "";
+  const policyId = typeof body.policyId === "string" ? body.policyId : "bank";
+  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : void 0;
+  const imageMime = typeof body.imageMime === "string" ? body.imageMime : void 0;
+  if (!callerText.trim() && !documentText.trim() && !imageBase64) {
+    sendJson(res, 400, { error: "invalid", message: "Add caller lines, document text, or a photo." });
+    return;
+  }
+  if (callerText.length > MAX_DOCUMENT_CHARS || documentText.length > MAX_DOCUMENT_CHARS) {
+    sendJson(res, 400, { error: "invalid", message: "Challenge text is too long." });
+    return;
+  }
+  if (imageBase64 && imageBase64.length > MAX_IMAGE_BYTES) {
+    sendJson(res, 400, { error: "invalid", message: "Image is too large." });
+    return;
+  }
+  if (liveModeEnabled() && readApiKey()) {
+    const ip = clientIp(req);
+    if (!takeRateSlot(ip)) {
+      const { localFallbackAnalysis: localFallbackAnalysis2 } = await Promise.resolve().then(() => (init_analysis(), analysis_exports));
+      sendJson(res, 200, {
+        analysis: localFallbackAnalysis2(
+          callerText,
+          documentText,
+          policyId,
+          "Too many requests from this network."
+        ),
+        liveGemini: false,
+        message: "Too many requests from this network. Showing the labelled local fallback."
+      });
+      return;
+    }
+  }
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache",
+    connection: "keep-alive"
+  });
+  const result = await runAnalysis(
+    {
+      callerText,
+      documentText,
+      policyId,
+      imageBase64,
+      imageMime
+    },
+    (early) => {
+      res.write(`event: early
+data: ${JSON.stringify(early)}
+
+`);
+    }
+  );
+  res.write(`event: final
+data: ${JSON.stringify(result)}
+
+`);
+  res.end();
 }
 async function handleOpenLook(req, res) {
   const body = await readJson(req);

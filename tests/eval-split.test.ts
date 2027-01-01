@@ -29,7 +29,8 @@ describe("evaluation splits", () =>
   {
     const heldOutIds = new Set(getHardEvalScenarios().map((item) => item.id));
     const overlap = getDevEvalScenarios().filter((item) => heldOutIds.has(item.id));
-    expect(getDevEvalScenarios().length).toBeGreaterThan(0);
+    expect(getDevEvalScenarios().length).toBeGreaterThan(20);
     expect(overlap).toEqual([]);
+    expect(getDevEvalScenarios().some((item) => item.id === "dev-hard-genuine-supplier-on-file")).toBe(true);
   });
 });

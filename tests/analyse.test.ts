@@ -75,6 +75,66 @@ describe("shared analysis pipeline", () =>
     expect(result.analysis.warning).toBeTruthy();
   });
 
+  it("reports an early Decision line before the cross-check finishes", async () =>
+  {
+    process.env.LIVE_MODE_ENABLED = "true";
+    process.env.GEMINI_API_KEY = "test-key";
+    const gate: { release: (() => void) | null } = { release: null };
+    const crossCheckGate = new Promise<void>((resolve) =>
+    {
+      gate.release = resolve;
+    });
+    setGeminiTestOverrides(
+      async () =>
+      {
+        await crossCheckGate;
+        return {
+          draft: {
+            callerIdentity: "bank",
+            requestedAction: "tap Confirm",
+            documentText: "Confirm transfer",
+            verificationQuestion: "Hang up, then call 159 yourself.",
+            claims: [],
+          },
+          model: "gemini-helium",
+          latencyMs: 40,
+          attempts: 1,
+        };
+      },
+      async () => ({
+        scores: {
+          safe_account: { noul: 0.91, confidence: 0.91 },
+        },
+        model: "gemini-decision-2",
+        attempts: 1,
+      }),
+    );
+
+    const earlyLines: string[] = [];
+    const pending = runAnalysis(
+      {
+        callerText: "Tapping this just locks your account down.",
+        documentText: "Confirm transfer",
+        policyId: "bank",
+      },
+      (early) =>
+      {
+        earlyLines.push(early.line);
+      },
+    );
+    await new Promise((resolve) =>
+    {
+      setTimeout(resolve, 20);
+    });
+    expect(earlyLines[0]).toMatch(/Checking\.\.\. early signs: safe account/);
+    if (gate.release)
+    {
+      gate.release();
+    }
+    const result = await pending;
+    expect(result.analysis.warning).toBeTruthy();
+  });
+
   it("falls back honestly when the mocked Gemini call throws", async () =>
   {
     process.env.LIVE_MODE_ENABLED = "true";

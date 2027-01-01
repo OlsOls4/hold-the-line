@@ -146,6 +146,12 @@ export async function handleApi(
     return;
   }
 
+  if (req.method === "POST" && url.pathname === "/api/analyse-stream")
+  {
+    await handleAnalyseStream(req, res);
+    return;
+  }
+
   if (req.method === "POST" && url.pathname === "/api/look")
   {
     await handleOpenLook(req, res);
@@ -531,6 +537,77 @@ async function handleAnalyse(req: IncomingMessage, res: ServerResponse): Promise
     imageMime,
   });
   sendJson(res, 200, result);
+}
+
+/**
+ * @brief Stream a provisional Decision 2 line, then the full cross-check.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+async function handleAnalyseStream(req: IncomingMessage, res: ServerResponse): Promise<void>
+{
+  const body = await readJson(req);
+  const callerText = typeof body.callerText === "string" ? body.callerText : "";
+  const documentText = typeof body.documentText === "string" ? body.documentText : "";
+  const policyId = typeof body.policyId === "string" ? body.policyId : "bank";
+  const imageBase64 = typeof body.imageBase64 === "string" ? body.imageBase64 : undefined;
+  const imageMime = typeof body.imageMime === "string" ? body.imageMime : undefined;
+  if (!callerText.trim() && !documentText.trim() && !imageBase64)
+  {
+    sendJson(res, 400, { error: "invalid", message: "Add caller lines, document text, or a photo." });
+    return;
+  }
+  if (callerText.length > MAX_DOCUMENT_CHARS || documentText.length > MAX_DOCUMENT_CHARS)
+  {
+    sendJson(res, 400, { error: "invalid", message: "Challenge text is too long." });
+    return;
+  }
+  if (imageBase64 && imageBase64.length > MAX_IMAGE_BYTES)
+  {
+    sendJson(res, 400, { error: "invalid", message: "Image is too large." });
+    return;
+  }
+
+  if (liveModeEnabled() && readApiKey())
+  {
+    const ip = clientIp(req);
+    if (!takeRateSlot(ip))
+    {
+      const { localFallbackAnalysis } = await import("../src/shared/analysis");
+      sendJson(res, 200, {
+        analysis: localFallbackAnalysis(
+          callerText,
+          documentText,
+          policyId,
+          "Too many requests from this network.",
+        ),
+        liveGemini: false,
+        message: "Too many requests from this network. Showing the labelled local fallback.",
+      });
+      return;
+    }
+  }
+
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-cache",
+    connection: "keep-alive",
+  });
+  const result = await runAnalysis(
+    {
+      callerText,
+      documentText,
+      policyId,
+      imageBase64,
+      imageMime,
+    },
+    (early) =>
+    {
+      res.write(`event: early\ndata: ${JSON.stringify(early)}\n\n`);
+    },
+  );
+  res.write(`event: final\ndata: ${JSON.stringify(result)}\n\n`);
+  res.end();
 }
 
 /**

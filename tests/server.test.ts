@@ -87,7 +87,7 @@ describe("HTTP analysis routes", () =>
     const body = (await response.json()) as { analysis: { source: string } };
     expect(response.status).toBe(200);
     expect(body.analysis.source).toBe("local_fallback");
-    expect((await readBudget()).used).toBe(1);
+    expect((await readBudget()).used).toBe(2);
   });
 
   it("rejects a last-look confirmation if the amount changed", async () =>
