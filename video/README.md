@@ -22,6 +22,6 @@ If `public/fixtures/recorded-bank.json` or `recorded-supplier.json` is missing, 
 
 After `npm run record` writes real recorded fixtures, run `npm run video` again. The same command drops the watermark and labels the replay `recorded Gemini run, <date>`.
 
-The cut carries a quiet background bed under the captions. No paid narration tools are required.
+The cut carries a quiet background bed and a calm British narration under the captions. Narration uses Gemini TTS when `GEMINI_API_KEY` is set.
 
 The staged caller stays labelled on screen for the whole cut. The working app is on screen within the first 10 seconds.

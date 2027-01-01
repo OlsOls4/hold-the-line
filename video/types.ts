@@ -22,6 +22,8 @@ export interface ShotAction
 export interface ShotSession
 {
   id: string;
+  baseUrl?: string;
+  enlargeDocument?: boolean;
   actions: ShotAction[];
 }
 

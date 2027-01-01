@@ -225,10 +225,20 @@ async function burnCaptions(input: string, assPath: string, output: string, shot
       ":d=1.6",
     bed,
   ]);
+  const narration = join(WORK, "narration.wav");
+  const mixed = join(WORK, "mix.wav");
+  await run("ffmpeg", [
+    "-y",
+    "-i", bed,
+    "-i", narration,
+    "-filter_complex",
+    "[0]volume=0.22[bed];[1]volume=1.35[voice];[bed][voice]amix=inputs=2:normalize=0:dropout_transition=0,alimiter=limit=0.95",
+    mixed,
+  ]);
   await run("ffmpeg", [
     "-y",
     "-i", input,
-    "-i", bed,
+    "-i", mixed,
     "-vf", `ass=${escaped}`,
     "-c:v", "libx264",
     "-pix_fmt", "yuv420p",

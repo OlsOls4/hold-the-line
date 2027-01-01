@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { captureSessions } from "./capture";
 import { composeDemo, probeDuration } from "./compose";
 import { readFixtureStatus, resolveCopy } from "./fixtures";
+import { narrateDemo } from "./narrate";
 import type { ShotList } from "./types";
 
 /**
@@ -19,6 +20,8 @@ async function main(): Promise<void>
     ? "Replay fixtures are placeholders. The draft will carry a PLACEHOLDER RUN watermark."
     : "Recorded Gemini fixtures found. The draft will not carry the placeholder watermark.");
   const captures = await captureSessions(shot);
+  const narration = await narrateDemo(shot);
+  console.log(`Narration used ${narration.model} with ${narration.clips.length} lines.`);
   const output = await composeDemo(shot, captures, copy);
   const duration = await probeDuration(output);
   console.log(`Wrote ${output} (${duration.toFixed(2)} s)`);

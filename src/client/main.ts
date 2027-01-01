@@ -12,6 +12,7 @@ import {
   mockMoneyFlowLine,
   pickHighlightClaim,
   plainShareNote as buildShareNote,
+  sameCallerQuote,
 } from "../shared/verdict";
 import { playReplay, parseReplayRun, replayBanner, type ReplayEvent, type ReplayHandle, type ReplayRun } from "../replay/engine";
 import { captureVideoFrame, compressFile, type CompressedImage } from "./image";
@@ -23,6 +24,7 @@ const EXAMPLE_CALLER = "Don't worry — this won't send any money. Just tap the 
 const EXAMPLE_DOCUMENT =
   "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00\nAccount: 12345678\nSort code: 00-00-00";
 const EXAMPLE_IMAGE = "/samples/phone-transfer.png";
+const CHECKING_MIN_MS = 1500;
 
 type ScreenName = "landing" | "sent" | "saying" | "verdict" | "judges";
 
@@ -1013,12 +1015,14 @@ async function checkOwnStory(): Promise<void>
   callerBuffer = callerText;
   showScreen("verdict");
   setChecking(true);
+  const checkingStarted = Date.now();
   if (recordedExample)
   {
     const path = await preferredReplayPath(recordedExample);
     const run = await fetchReplay(path);
     if (run.analysis)
     {
+      await holdChecking(checkingStarted);
       renderAnalysis(run.analysis);
       if (run.analysis.warning || run.analysis.payee || run.analysis.amount)
       {
@@ -1052,6 +1056,7 @@ async function checkOwnStory(): Promise<void>
       required("status-line").textContent = quotaMessage(response.status, body.message);
       return;
     }
+    await holdChecking(checkingStarted);
     renderAnalysis(body.analysis);
     if (body.analysis.warning || body.analysis.payee || body.analysis.amount)
     {
@@ -1180,6 +1185,7 @@ function renderMismatches(analysis: AnalysisResult): void
   const statusLine = verdictStatusLine(analysis);
   const distinct = useful.filter((claim) => !explanationRepeatsStatus(plainMismatch(claim), statusLine));
   const pool = distinct.length > 0 ? distinct : useful;
+  const highlightQuote = pickHighlightClaim(analysis.claims)?.callerQuote ?? "";
   const secrecy = pool.find((claim) => /secret|accounts team|don't tell/i.test(`${claim.callerQuote} ${claim.explanation}`));
   const shown = pool.slice(0, 3);
   if (secrecy && !shown.includes(secrecy))
@@ -1193,13 +1199,14 @@ function renderMismatches(analysis: AnalysisResult): void
     list.appendChild(item);
     return;
   }
-  for (const claim of shown)
+  for (const [index, claim] of shown.entries())
   {
     const item = document.createElement("li");
     const explanation = document.createElement("p");
     explanation.textContent = plainMismatch(claim);
     item.appendChild(explanation);
-    if (claim.callerQuote)
+    const repeatsHighlight = index === 0 && sameCallerQuote(claim.callerQuote, highlightQuote);
+    if (claim.callerQuote && !repeatsHighlight)
     {
       const caller = document.createElement("strong");
       caller.textContent = `They said: “${claim.callerQuote}”`;
@@ -1921,6 +1928,22 @@ function boxFromPayload(
     return null;
   }
   return { ymin, xmin, ymax, xmax };
+}
+
+/**
+ * @brief Keep the checking headline on screen for at least 1.5 seconds.
+ * @param started Time the checking state began
+ */
+async function holdChecking(started: number): Promise<void>
+{
+  const remaining = CHECKING_MIN_MS - (Date.now() - started);
+  if (remaining > 0)
+  {
+    await new Promise((resolve) =>
+    {
+      window.setTimeout(resolve, remaining);
+    });
+  }
 }
 
 /**

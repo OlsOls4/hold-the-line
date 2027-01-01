@@ -16,12 +16,15 @@
         { "op": "click", "selector": "#try-example" },
         { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 10000 },
         { "op": "mark", "name": "open" },
-        { "op": "drift", "timeoutMs": 15000 },
+        { "op": "drift", "timeoutMs": 8000 },
         { "op": "click", "selector": "#sent-next" },
         { "op": "waitFor", "selector": "#saying-lede", "text": "caller in the example", "timeoutMs": 8000 },
+        { "op": "drift", "timeoutMs": 4000 },
         { "op": "mark", "name": "saying" },
-        { "op": "drift", "timeoutMs": 13000 },
+        { "op": "drift", "timeoutMs": 7000 },
         { "op": "click", "selector": "#saying-next" },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
+        { "op": "waitMs", "timeoutMs": 1600 },
         { "op": "waitFor", "selector": "#verdict-image", "visible": true, "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#verdict-caller-quote", "text": "won't send any money", "timeoutMs": 8000 },
         { "op": "mark", "name": "verdict" },
@@ -59,6 +62,7 @@
     },
     {
       "id": "poison",
+      "enlargeDocument": true,
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#check-own" },
@@ -123,7 +127,7 @@
       "source": "replay",
       "captions": [
         { "atMs": 0, "durationMs": 9000, "text": "The screen says Confirm transfer. The caller said it would not send money." },
-        { "atMs": 9000, "durationMs": 9000, "text": "The marked screen stays beside what they said." }
+        { "atMs": 9000, "durationMs": 9000, "text": "Each line shows what they said next to what the page says." }
       ]
     },
     {
@@ -156,6 +160,7 @@
       "session": "poison",
       "fromMarker": "result",
       "source": "challenge",
+      "zoom": { "atMs": 0, "durationMs": 14000, "scale": 1.18 },
       "captions": [
         { "atMs": 0, "durationMs": 14000, "text": "A poisoned letter tries to instruct the app. That instruction is ignored." }
       ]
