@@ -96,11 +96,17 @@ async function renderCard(shot: ShotList, scene: ShotScene, copy: ResolvedCopy, 
 {
   const title = escapeDraw(fillTokens(scene.title || "Hold the Line", copy, scene.source));
   const subtitle = escapeDraw(fillTokens(scene.subtitle || "", copy, scene.source));
+  const url = escapeDraw(fillTokens(scene.url || "", copy, scene.source));
   const seconds = (scene.durationMs / 1000).toFixed(3);
-  const filter = [
-    `drawtext=fontfile=${FONT}:text='${title}':fontsize=84:fontcolor=0xf4efe6:x=(w-text_w)/2:y=(h-text_h)/2-40+8*sin(2*PI*t/3)`,
-    `drawtext=fontfile=${FONT}:text='${subtitle}':fontsize=40:fontcolor=0xe0a14a:x=(w-text_w)/2:y=(h-text_h)/2+50+6*sin(2*PI*t/3)`,
-  ].join(",");
+  const lines = [
+    `drawtext=fontfile=${FONT}:text='${title}':fontsize=84:fontcolor=0xf4efe6:x=(w-text_w)/2:y=(h-text_h)/2-70+8*sin(2*PI*t/3)`,
+    `drawtext=fontfile=${FONT}:text='${subtitle}':fontsize=40:fontcolor=0xe0a14a:x=(w-text_w)/2:y=(h-text_h)/2+20+6*sin(2*PI*t/3)`,
+  ];
+  if (url)
+  {
+    lines.push(`drawtext=fontfile=${FONT}:text='${url}':fontsize=28:fontcolor=0xf4efe6:x=(w-text_w)/2:y=(h-text_h)/2+80`);
+  }
+  const filter = lines.join(",");
   await run("ffmpeg", [
     "-y",
     "-f", "lavfi",

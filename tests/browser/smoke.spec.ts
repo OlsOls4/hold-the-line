@@ -160,10 +160,16 @@ test("evaluation reports the regex baseline miss", async ({ page }) =>
 {
   await page.goto("/");
   await page.getByRole("button", { name: "How it works" }).click();
+  await expect(page.locator("#eval-written-note")).toContainText("written before tuning");
   await expect(page.locator("#eval-baseline-miss")).toContainText("hard-date-mismatch");
   await expect(page.locator("#eval-baseline-miss")).toContainText("hold-supplier-new-sort-code");
+  await expect(page.locator("#eval-baseline-miss")).toContainText("hold-quiet-holding-account");
   await expect(page.locator("#eval-baseline-miss")).toContainText("not tuned away");
-  await expect(page.locator("#eval-summary")).toContainText("40");
+  await expect(page.locator("#eval-summary")).toContainText("52");
+  await expect(page.locator("#eval-summary")).toContainText("26");
   await expect(page.locator("#eval-summary")).toContainText("False alarms");
-  await expect(page.locator("#eval-baseline")).toContainText("18");
+  await expect(page.locator("#eval-summary")).toContainText("Precision");
+  await expect(page.locator("#eval-baseline")).toContainText("52");
+  await expect(page.locator("#eval-baseline")).toContainText("17");
+  await expect(page.locator("#eval-before")).toContainText("Precision");
 });

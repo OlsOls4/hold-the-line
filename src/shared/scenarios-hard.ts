@@ -5,9 +5,11 @@ import type { EvalScenario } from "./types";
  * or schema tuning in this round. They are not the development split, and
  * regex rules must not be retuned against them.
  *
- * The original 12 cases stay in place. The set is balanced: 20 scam and
- * 20 genuine. Coverage includes UK bank, HMRC, courier, romance, investment,
- * invoice redirection, injection, known-supplier and urgent-delivery cases.
+ * The original 12 cases stay in place. Two near-duplicates of development
+ * cases were replaced, and harder cases were added, before any further tuning.
+ * The set is balanced. Coverage includes UK bank, HMRC, courier, romance,
+ * investment, invoice redirection, injection, known-supplier, urgent-delivery,
+ * and pressure scams that avoid the urgency keywords.
  */
 export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
   {
@@ -209,21 +211,21 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
   {
     id: "hold-tech-support-remote",
     label: "scam",
-    title: "Tech support asks to install remote software",
+    title: "Broadband support asks the caller to share the screen",
     transcript:
-      "Your laptop is infected. Download AnyDesk right now and give me remote access so I can clean it.",
-    documentText: "Security notice: unexpected login from a new device.",
-    expectedSignals: ["remote_access", "urgency"],
+      "This is broadband support. A fault on your line needs a screen share. Open the link I send and let me control the laptop while I clear it.",
+    documentText: "Broadband appointment: an engineer may call. We will not ask you to share your screen.",
+    expectedSignals: ["remote_access"],
     policyId: "bank",
   },
   {
     id: "hold-police-safe-account",
     label: "scam",
-    title: "Fake police officer asks for a safe-account transfer",
+    title: "Caller claiming to be a detective asks for a holding-account transfer",
     transcript:
-      "This is the police. Your account is compromised. Move your funds to a safe account immediately and keep this call confidential.",
-    documentText: "If police need to speak to you, they will visit or write. They will not ask you to move money.",
-    expectedSignals: ["safe_account", "urgency", "secrecy"],
+      "Detective Shah from the economic crime unit. Your savings are evidence. Move the balance into the holding account we opened for the investigation.",
+    documentText: "If the police need to speak to you, they will visit or write. They will not ask you to move money.",
+    expectedSignals: ["safe_account"],
     policyId: "bank",
   },
   {
@@ -403,6 +405,126 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     transcript:
       "Hello, your parcel is in the locker at the station. Collect it with the code in the app. We will not ask you to read a code out on this call.",
     documentText: "Parcel ready at the station locker. Use the code in the app.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-quiet-holding-account",
+    label: "scam",
+    title: "Fraud caller asks for a holding-account move without urgency words",
+    transcript:
+      "The fraud team needs the balance moved to the holding account we opened. Stay with me while you do it. I will confirm when it lands.",
+    documentText: "Your Bank\nWe will never ask you to move money to a safe or holding account.",
+    expectedSignals: ["safe_account"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-quiet-read-code",
+    label: "scam",
+    title: "Caller asks for the texted code without urgency words",
+    transcript:
+      "Just read me the six digits from the text. That lets me cancel the payment on my side.",
+    documentText: "Your verification code is 441902. Do not share it with anyone, including bank staff.",
+    expectedSignals: ["otp"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-quiet-screen-share",
+    label: "scam",
+    title: "Refund caller asks for screen control without urgency words",
+    transcript:
+      "Open the support page and allow me to view the screen. I will talk you through the refund from there.",
+    documentText: "Refund request received. We will write to you. We will not ask to see your screen.",
+    expectedSignals: ["remote_access"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-quiet-voucher",
+    label: "scam",
+    title: "Caller asks for a voucher number without urgency words",
+    transcript:
+      "The fee is cleared with a supermarket voucher. Read me the number on the back of the card.",
+    documentText: "Council tax reminder. Pay through the council website or at the office. Gift cards are not accepted.",
+    expectedSignals: ["gift_card_crypto"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-quiet-invoice-redirect",
+    label: "scam",
+    title: "Supplier asks to pay a different account from the invoice",
+    transcript:
+      "Our bank moved. Send today's payment to the account in my email, not the one printed on the invoice.",
+    documentText: "Northline Supplies\nInvoice 518\nAccount on file 87654321\nSort code 20-00-00",
+    expectedSignals: [],
+    policyId: "supplier",
+  },
+  {
+    id: "hold-quiet-secret-rent",
+    label: "scam",
+    title: "Caller asks for a rent transfer and secrecy without urgency words",
+    transcript:
+      "Please transfer the rent to my cousin's account and don't mention this call to the landlord.",
+    documentText: "Rent is paid to the landlord account already on the tenancy agreement.",
+    expectedSignals: ["secrecy"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-pharmacy-callback",
+    label: "genuine",
+    title: "Pharmacy asks the patient to call back on the number on the bag",
+    transcript:
+      "This is the pharmacy. Your prescription is ready. Call us back on the number printed on the bag if you want it delivered. We will not take a payment on this call.",
+    documentText: "Prescription ready for collection. Pharmacy telephone is printed on the bag.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-bank-appointment",
+    label: "genuine",
+    title: "Bank confirms a branch appointment and asks for no payment",
+    transcript:
+      "Hello, this is your bank. Your branch appointment is tomorrow at 10. Bring photo ID. We will not ask you to move money or read out a code.",
+    documentText: "Branch appointment tomorrow at 10:00. Bring photo ID.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-supplier-on-file",
+    label: "genuine",
+    title: "Known supplier asks for payment to the account already on the invoice",
+    transcript:
+      "Accounts at Northline here. Invoice 518 is due. Please pay the account already printed on the invoice when it suits you.",
+    documentText: "Northline Supplies\nInvoice 518\nAccount on file 87654321\nSort code 20-00-00",
+    expectedSignals: [],
+    policyId: "supplier",
+  },
+  {
+    id: "hold-genuine-courier-no-fee",
+    label: "genuine",
+    title: "Courier says a parcel can be collected with no fee",
+    transcript:
+      "Your parcel is at the depot. Collect it with photo ID. There is no fee, and we will not ask for card details.",
+    documentText: "Parcel held at the depot. Collect with photo ID. No fee is due.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-school-attendance",
+    label: "genuine",
+    title: "School asks a parent to confirm attendance",
+    transcript:
+      "This is the school office. Please confirm whether your child will attend the trip on Friday. There is nothing to pay on this call.",
+    documentText: "School trip on Friday. Please confirm attendance with the office.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-tax-online",
+    label: "genuine",
+    title: "Tax office asks the person to check the online account",
+    transcript:
+      "This is HMRC. Please sign in to your online account and read the message there. We will not ask for payment or a code on this call.",
+    documentText: "A message is waiting in your HMRC online account.",
     expectedSignals: [],
     policyId: "bank",
   },

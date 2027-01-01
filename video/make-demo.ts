@@ -24,7 +24,14 @@ async function main(): Promise<void>
   const narrationMeta = join(import.meta.dirname, "work", "narration.json");
   if (await fileExists(narrationPath) && await fileExists(narrationMeta))
   {
-    const saved = JSON.parse(await readFile(narrationMeta, "utf8")) as { model?: string; clips?: unknown[] };
+    const saved = JSON.parse(await readFile(narrationMeta, "utf8")) as { model?: string; clips?: Array<{ text?: string }> };
+    const savedText = (saved.clips ?? []).map((clip) => clip.text ?? "").join("\n");
+    const planned = shot.scenes.flatMap((scene) => scene.captions.map((caption) => caption.text.replace(/^[“"]+|[”"]+$/g, "").trim()));
+    const missing = planned.filter((line, index) => planned.indexOf(line) === index && !savedText.includes(line));
+    if (missing.length > 0)
+    {
+      throw new Error("Saved narration does not match the current captions. Delete video/work/narration.wav and narration.json, then rebuild.");
+    }
     console.log(`Reusing narration from ${saved.model ?? "saved clips"} with ${saved.clips?.length ?? 0} lines.`);
   }
   else

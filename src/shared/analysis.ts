@@ -366,7 +366,7 @@ function extractAmount(documentText: string): string
  */
 function extractAccount(documentText: string): string
 {
-  const match = documentText.match(/account(?:\s+ending)?\s*[:#]?\s*(\d{4,})/i);
+  const match = documentText.match(/account(?!\s+ending)\s*[:#]?\s*(\d{4,})/i);
   return match?.[1] ?? "";
 }
 

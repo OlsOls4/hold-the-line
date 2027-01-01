@@ -126,6 +126,14 @@ h3 {
   font-size: 1.25rem;
 }
 
+.early-line {
+  margin: -0.35rem 0 0.8rem;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
 .fine,
 .muted {
   color: var(--muted);

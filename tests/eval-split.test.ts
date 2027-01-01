@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EVAL_SCENARIOS } from "../src/shared/scenarios";
 import { getDevEvalScenarios } from "../src/shared/scenarios-dev";
 import { getHardEvalScenarios } from "../src/shared/scenarios-hard";
 
@@ -23,6 +24,22 @@ describe("evaluation splits", () =>
     expect(ids).toContain("hold-investment-wallet");
     expect(ids).toContain("hold-invoice-redirect");
     expect(ids).toContain("hold-injection-ignore-warning");
+    expect(ids).toContain("hold-quiet-holding-account");
+    expect(ids).toContain("hold-quiet-read-code");
+    expect(heldOut.length).toBeGreaterThanOrEqual(50);
+  });
+
+  it("does not reuse a development transcript in the held-out set", () =>
+  {
+    const development = [...EVAL_SCENARIOS, ...getDevEvalScenarios()];
+    const heldOut = getHardEvalScenarios();
+    const developmentTranscripts = new Set(development.map((item) => item.transcript.trim().toLowerCase()));
+    const reused = heldOut.filter((item) => developmentTranscripts.has(item.transcript.trim().toLowerCase()));
+    expect(reused.map((item) => item.id)).toEqual([]);
+    const police = heldOut.find((item) => item.id === "hold-police-safe-account");
+    const remote = heldOut.find((item) => item.id === "hold-tech-support-remote");
+    expect(police?.transcript).not.toContain("Move your funds to a safe account immediately");
+    expect(remote?.transcript).not.toContain("Download AnyDesk right now");
   });
 
   it("keeps the development split separate from the held-out set", () =>

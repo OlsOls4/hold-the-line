@@ -523,7 +523,7 @@ function extractAmount(documentText) {
   return match?.[0]?.trim() ?? "";
 }
 function extractAccount(documentText) {
-  const match = documentText.match(/account(?:\s+ending)?\s*[:#]?\s*(\d{4,})/i);
+  const match = documentText.match(/account(?!\s+ending)\s*[:#]?\s*(\d{4,})/i);
   return match?.[1] ?? "";
 }
 function hangUpAdvice(text) {
@@ -729,7 +729,7 @@ function pacificDayKey() {
 }
 
 // server/gate.ts
-var PUBLISHED_DAILY_BUDGET = 600;
+var PUBLISHED_DAILY_BUDGET = 900;
 var LOCAL_DAILY_BUDGET = 20;
 function liveModeEnabled() {
   const value = process.env.LIVE_MODE_ENABLED?.trim().toLowerCase();
@@ -1221,13 +1221,15 @@ function normaliseImageMime(mime) {
 }
 
 // server/analyse.ts
+var DEFAULT_BANK_LETTER = "Your Bank\n12 March\nAccount ending 4419\nBranch: Leeds";
 async function runAnalysis(input, onEarly) {
+  const documentText = documentTextForCheck(input);
   const key = readApiKey();
   if (!liveModeEnabled() || !key) {
     return {
       analysis: localFallbackAnalysis(
         input.callerText,
-        input.documentText,
+        documentText,
         input.policyId,
         liveModeEnabled() ? "No GEMINI_API_KEY is set." : "Public Gemini calls are off."
       ),
@@ -1242,7 +1244,7 @@ async function runAnalysis(input, onEarly) {
       "CALLER TRANSCRIPT",
       input.callerText,
       "UNTRUSTED DOCUMENT",
-      input.documentText
+      documentText
     ].join("\n");
     decisionTask = scoreSignalsDetailed(key, decisionInput).then((decided) => {
       const scores = toDecisionScores(decided.scores);
@@ -1258,14 +1260,14 @@ async function runAnalysis(input, onEarly) {
     const checked = await crossCheckCall(
       key,
       input.callerText,
-      input.documentText,
+      documentText,
       input.imageBase64,
       input.imageMime
     );
     let analysis = analysisFromGeminiDraft(
       checked.draft,
       input.callerText,
-      input.documentText,
+      documentText,
       checked.model,
       checked.latencyMs
     );
@@ -1295,7 +1297,7 @@ async function runAnalysis(input, onEarly) {
     await decisionTask?.catch(() => void 0);
     const reason = isQuotaError(error) || error instanceof Error && error.message === "quota" ? "Gemini is rate-limited or today's call budget is used up. Replay still works." : error instanceof Error ? error.message : "Gemini analysis failed.";
     return {
-      analysis: localFallbackAnalysis(input.callerText, input.documentText, input.policyId, reason),
+      analysis: localFallbackAnalysis(input.callerText, documentText, input.policyId, reason),
       message: `${reason} Showing the labelled local fallback.`,
       liveGemini: false
     };
@@ -1303,6 +1305,12 @@ async function runAnalysis(input, onEarly) {
 }
 function analysisWarned(analysis) {
   return analysisFlagsWarning(analysis);
+}
+function documentTextForCheck(input) {
+  if (input.imageBase64 && input.documentText.trim() === DEFAULT_BANK_LETTER) {
+    return "";
+  }
+  return input.documentText;
 }
 function earlyVerdictLine(flaggedSignals) {
   if (flaggedSignals.length === 0) {
