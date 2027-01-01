@@ -68,6 +68,8 @@ https://github.com/OlsOls4/hold-the-line
 
 The demo is `public/demo/hold-the-line-demo.mp4` (106 seconds). It was recorded against the published app. It opens on the phone screen and the caller’s line, then the marked verdict, the supplier example, one live Gemini poisoned-letter challenge, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes.
 
+Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc/hold-the-line-demo.mp4
+
 ## Team members
 
 Olly McBride
