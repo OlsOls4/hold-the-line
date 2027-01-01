@@ -52,6 +52,7 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
   const started = Date.now();
   const markers: CaptureMarker[] = [];
   const baseUrl = session.baseUrl || shot.baseUrl;
+  let failure: unknown;
   try
   {
     for (const action of session.actions)
@@ -63,18 +64,23 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
       }
     }
   }
-  finally
+  catch (error)
   {
-    const video = page.video();
-    await context.close();
-    const videoPath = video ? await video.path() : "";
-    if (!videoPath)
-    {
-      throw new Error(`Session ${session.id} produced no video.`);
-    }
-    await writeFile(join(WORK, `${session.id}.markers.json`), `${JSON.stringify(markers, null, 2)}\n`);
-    return { sessionId: session.id, videoPath, markers };
+    failure = error;
   }
+  const video = page.video();
+  await context.close();
+  const videoPath = video ? await video.path() : "";
+  if (!videoPath)
+  {
+    throw new Error(`Session ${session.id} produced no video.`);
+  }
+  await writeFile(join(WORK, `${session.id}.markers.json`), `${JSON.stringify(markers, null, 2)}\n`);
+  if (failure)
+  {
+    throw failure;
+  }
+  return { sessionId: session.id, videoPath, markers };
 }
 
 /**
@@ -304,23 +310,18 @@ async function showClickRipple(page: Page): Promise<void>
       "transform:translate(-50%,-50%)",
       "opacity:0.95",
     ].join(";");
+    ripple.style.transition = "width 420ms linear, height 420ms linear, opacity 420ms linear";
     document.body.appendChild(ripple);
-    const started = performance.now();
-    const tick = (now: number): void =>
+    window.requestAnimationFrame(() =>
     {
-      const progress = Math.min(1, (now - started) / 420);
-      const size = 18 + progress * 46;
-      ripple.style.width = `${size}px`;
-      ripple.style.height = `${size}px`;
-      ripple.style.opacity = `${0.95 * (1 - progress)}`;
-      if (progress < 1)
-      {
-        window.requestAnimationFrame(tick);
-        return;
-      }
+      ripple.style.width = "64px";
+      ripple.style.height = "64px";
+      ripple.style.opacity = "0";
+    });
+    window.setTimeout(() =>
+    {
       ripple.remove();
-    };
-    window.requestAnimationFrame(tick);
+    }, 450);
   });
   await page.waitForTimeout(180);
 }

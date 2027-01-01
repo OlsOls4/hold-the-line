@@ -927,8 +927,7 @@ async function speakLine(apiKey, text) {
       await noteAttempt();
       const response = await client.models.generateContent({
         model,
-        contents: `Read this aloud in a calm British English voice, at a steady pace, with no extra words:
-${text}`,
+        contents: text,
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {

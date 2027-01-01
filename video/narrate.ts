@@ -83,7 +83,7 @@ async function speakLine(
     {
       const response = await client.models.generateContent({
         model,
-        contents: `Read this aloud in a calm British English voice, at a steady pace, with no extra words:\n${text}`,
+        contents: text,
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
