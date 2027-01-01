@@ -28,7 +28,7 @@
         { "op": "drift", "timeoutMs": 8000 },
         { "op": "scroll", "selector": "#verdict-mismatches" },
         { "op": "drift", "timeoutMs": 8000 },
-        { "op": "scroll", "selector": "#last-look-heading" },
+        { "op": "scroll", "selector": "#verdict-mismatches" },
         { "op": "waitFor", "selector": "#dont-pay", "visible": true, "timeoutMs": 8000 },
         { "op": "mark", "name": "look" },
         { "op": "drift", "timeoutMs": 4000 },
@@ -52,7 +52,7 @@
         { "op": "drift", "timeoutMs": 7000 },
         { "op": "scroll", "selector": "#verdict-mismatches" },
         { "op": "drift", "timeoutMs": 6000 },
-        { "op": "scroll", "selector": "#last-look-heading" },
+        { "op": "scroll", "selector": "#verdict-mismatches" },
         { "op": "mark", "name": "look" },
         { "op": "drift", "timeoutMs": 6000 }
       ]

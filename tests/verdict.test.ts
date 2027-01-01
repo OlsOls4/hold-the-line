@@ -84,6 +84,7 @@ describe("verdict highlight and copy", () =>
     expect(displayAmount("not specified")).toBe("Amount not stated");
     expect(displayPayee("Unknown payee")).toBe("Payee not stated");
     expect(displayPayee("Not named (caller refers to a secure account)")).toBe("Payee not stated");
+    expect(displayPayee("Not named (referred to as the secure account)")).toBe("Payee not stated");
     expect(displayAccount("Account ending 4419 (previous on file)")).toBe("Account: ending 4419");
     expect(mockMoneyFlowLine("Amount not stated", "Payee not stated")).toBe(
       "Mock money flow: the amount and payee are not stated on the page.",

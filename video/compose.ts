@@ -164,6 +164,8 @@ async function renderClip(
     );
   }
   filters.push(`pad=${shot.width}:${shot.height}:0:${TOP_BAND}:color=0x12110f`);
+  filters.push(`scale=w='iw*(1+0.012*t/${duration.toFixed(3)})':h='ih*(1+0.012*t/${duration.toFixed(3)})':eval=frame`);
+  filters.push(`crop=${shot.width}:${shot.height}`);
   filters.push(`fps=${shot.fps}`);
   await run("ffmpeg", [
     "-y",
