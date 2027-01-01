@@ -28,12 +28,13 @@ export interface NarrationResult
 export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
 {
   const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key)
+  const apiBase = process.env.HOLD_THE_LINE_API_BASE?.trim() ?? "";
+  if (!key && !apiBase)
   {
     throw new Error("Narration needs GEMINI_API_KEY.");
   }
   await mkdir(join(WORK, "narration"), { recursive: true });
-  const client = new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" });
+  const client = key ? new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" }) : null;
   const clips: NarrationClip[] = [];
   let modelUsed = "";
   let previousSpoken = "";
@@ -49,7 +50,9 @@ export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
         continue;
       }
       const path = join(WORK, "narration", `line-${String(index).padStart(2, "0")}.wav`);
-      const spoken = await speakLine(client, text, path);
+      const spoken = client
+        ? await speakLine(client, text, path)
+        : await speakLineViaPublishedApi(apiBase, text, path);
       modelUsed = spoken.model;
       clips.push({ startMs: cursor + caption.atMs, path, text });
       previousSpoken = text;
@@ -151,6 +154,47 @@ async function mixNarration(clips: NarrationClip[], durationMs: number, output: 
   const filter = `${delayed.join(";")};${mixInputs}amix=inputs=${clips.length + 1}:normalize=0:dropout_transition=0`;
   args.push("-filter_complex", filter, "-ar", "44100", "-ac", "1", output);
   await run(spawn, "ffmpeg", args);
+}
+
+/**
+ * @brief Ask the published app to speak one line when no local Gemini key is set.
+ * @param apiBase Published app origin
+ * @param text Spoken line
+ * @param path Output WAV path
+ */
+async function speakLineViaPublishedApi(
+  apiBase: string,
+  text: string,
+  path: string,
+): Promise<{ model: string }>
+{
+  const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/narrate`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text }),
+  });
+  const body: unknown = await response.json();
+  if (!body || typeof body !== "object")
+  {
+    throw new Error(`Published narration returned ${response.status}.`);
+  }
+  const record = body as { audioBase64?: unknown; mimeType?: unknown; model?: unknown; message?: unknown };
+  if (typeof record.audioBase64 !== "string" || typeof record.model !== "string")
+  {
+    const message = typeof record.message === "string" ? record.message : `HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  const bytes = Buffer.from(record.audioBase64, "base64");
+  const mime = typeof record.mimeType === "string" ? record.mimeType : "";
+  if (mime.includes("wav") || bytes.subarray(0, 4).toString() === "RIFF")
+  {
+    await writeFile(path, bytes);
+  }
+  else
+  {
+    await writeFile(path, wrapPcm(bytes, 24000));
+  }
+  return { model: record.model };
 }
 
 /**
