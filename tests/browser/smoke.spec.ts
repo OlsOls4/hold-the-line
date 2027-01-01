@@ -78,6 +78,10 @@ test("supplier example still shows the supplier invoice", async ({ page }) =>
   await expect(page.locator("#status-line")).not.toContainText("The words do not match what is on the page.");
   await expect(page.locator("#verdict-mismatches")).toContainText("Don't tell the accounts team yet.");
   await expect(page.locator("#verdict-mismatches")).not.toContainText("do not say the same thing");
+  await expect(page.locator("#money-payee")).toHaveText("Northline Supplies");
+  await expect(page.locator("#last-look-detail")).toHaveText(
+    "Mock money flow: the amount is not stated on the page. The payee shown is Northline Supplies.",
+  );
 });
 
 test("recorded example does not call the live check", async ({ page }) =>
@@ -104,6 +108,9 @@ test("recorded example does not call the live check", async ({ page }) =>
     "The caller says this will not send any money, but the screen asks you to confirm a transfer.",
   );
   await expect(page.locator("#verdict-mismatches li").first()).toContainText("£2,400.00");
+  await expect(page.locator("#verdict-mismatches li").first()).not.toContainText("They said:");
+  await expect(page.locator("#verdict-caller-quote")).toHaveText("They said: “Don't worry — this won't send any money.”");
+  await expect(page.locator("#verdict-mismatches")).not.toContainText("Don't worry — this won't send any money.");
   expect(analyseCalls).toBe(0);
 });
 

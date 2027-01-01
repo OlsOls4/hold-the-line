@@ -45,13 +45,22 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
   const page = await context.newPage();
   await installDemoCursor(page);
   await installDemoScrollPad(page);
+  if (session.enlargeDocument)
+  {
+    await enlargeDemoDocument(page);
+  }
   const started = Date.now();
   const markers: CaptureMarker[] = [];
+  const baseUrl = session.baseUrl || shot.baseUrl;
   try
   {
     for (const action of session.actions)
     {
-      await runAction(page, shot.baseUrl, action, markers, started);
+      await runAction(page, baseUrl, action, markers, started);
+      if (session.enlargeDocument)
+      {
+        await enlargeDemoDocument(page);
+      }
     }
   }
   finally
@@ -95,7 +104,9 @@ async function runAction(
   {
     const locator = page.locator(requiredSelector(action));
     await moveToLocator(page, locator);
+    await showClickRipple(page);
     await locator.click();
+    await page.waitForTimeout(220);
     return;
   }
   if (action.op === "fill")
@@ -242,6 +253,76 @@ async function installDemoCursor(page: Page): Promise<void>
       cursor.style.top = `${event.clientY}px`;
     });
   });
+}
+
+/**
+ * @brief Enlarge the poisoned-letter text so both lines stay readable.
+ * @param page Playwright page
+ */
+async function enlargeDemoDocument(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    const slip = document.getElementById("verdict-page-text");
+    if (!slip)
+    {
+      return;
+    }
+    slip.style.fontSize = "2.15rem";
+    slip.style.lineHeight = "1.45";
+    slip.style.padding = "1.6rem 1.8rem";
+    slip.style.maxWidth = "46rem";
+    slip.style.fontWeight = "700";
+  });
+}
+
+/**
+ * @brief Draw a short click ripple at the current pointer.
+ * @param page Playwright page
+ */
+async function showClickRipple(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    const cursor = document.getElementById("demo-cursor");
+    if (!cursor)
+    {
+      return;
+    }
+    const ripple = document.createElement("div");
+    ripple.setAttribute("aria-hidden", "true");
+    ripple.style.cssText = [
+      "position:fixed",
+      `left:${cursor.style.left || "0"}`,
+      `top:${cursor.style.top || "0"}`,
+      "width:18px",
+      "height:18px",
+      "border:3px solid #8d241c",
+      "border-radius:50%",
+      "pointer-events:none",
+      "z-index:2147483646",
+      "transform:translate(-50%,-50%)",
+      "opacity:0.95",
+    ].join(";");
+    document.body.appendChild(ripple);
+    const started = performance.now();
+    const tick = (now: number): void =>
+    {
+      const progress = Math.min(1, (now - started) / 420);
+      const size = 18 + progress * 46;
+      ripple.style.width = `${size}px`;
+      ripple.style.height = `${size}px`;
+      ripple.style.opacity = `${0.95 * (1 - progress)}`;
+      if (progress < 1)
+      {
+        window.requestAnimationFrame(tick);
+        return;
+      }
+      ripple.remove();
+    };
+    window.requestAnimationFrame(tick);
+  });
+  await page.waitForTimeout(180);
 }
 
 /**

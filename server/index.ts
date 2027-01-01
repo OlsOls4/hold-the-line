@@ -25,6 +25,7 @@ import {
   readApiKey,
   scoreSignalsDetailed,
   setGeminiAttemptHook,
+  speakLine,
 } from "./gemini";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -155,6 +156,12 @@ export async function handleApi(
   if (req.method === "POST" && url.pathname === "/api/confirm")
   {
     await handleConfirmLook(req, res);
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/demo-narration")
+  {
+    await handleDemoNarration(req, res);
     return;
   }
 
@@ -531,6 +538,55 @@ async function handleAnalyse(req: IncomingMessage, res: ServerResponse): Promise
     imageMime,
   });
   sendJson(res, 200, result);
+}
+
+const DEMO_NARRATION_LINES = new Set([
+  "This won't send any money. Just tap the button.",
+  "Hold the Line checks what a caller says against the page in front of you.",
+  "Step 2 shows the caller’s own words.",
+  "The screen says Confirm transfer. The caller said it would not send money.",
+  "Each line shows what they said next to what the page says.",
+  "Don’t pay — hang up. Then call 159 yourself.",
+  "A supplier invoice can agree with the caller and still be a warning.",
+  "Don’t tell the accounts team yet. Call the number already on file.",
+  "A poisoned letter tries to instruct the app. That instruction is ignored.",
+  "On 12 test cases, Gemini flagged all 8 scams. Regex missed 1. Gemini also gave 2 false alarms.",
+  "If you are worried, hang up and call 159 yourself.",
+]);
+
+/**
+ * @brief Speak one allow-listed demo line with Gemini TTS.
+ * @param req Incoming request
+ * @param res Outgoing response
+ */
+async function handleDemoNarration(req: IncomingMessage, res: ServerResponse): Promise<void>
+{
+  if (await refuseGeminiCall(req, res))
+  {
+    return;
+  }
+  const body = await readJson(req);
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (!DEMO_NARRATION_LINES.has(text))
+  {
+    sendJson(res, 400, { error: "invalid", message: "That line is not part of the demo narration." });
+    return;
+  }
+  const key = readApiKey();
+  if (!key)
+  {
+    sendJson(res, 503, { error: "missing_key", message: "Narration needs GEMINI_API_KEY." });
+    return;
+  }
+  try
+  {
+    const clip = await speakLine(key, text);
+    sendJson(res, 200, clip);
+  }
+  catch (error)
+  {
+    sendGeminiFailure(res, error, "tts_failed", "Narration could not be generated.");
+  }
 }
 
 /**

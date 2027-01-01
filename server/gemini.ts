@@ -91,6 +91,15 @@ export function setGeminiTestOverrides(
   decisionOverride = decisions;
 }
 
+const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"] as const;
+
+export interface SpeechClip
+{
+  audioBase64: string;
+  mimeType: string;
+  model: string;
+}
+
 /**
  * @brief Read the server-side Gemini API key.
  */
@@ -110,6 +119,52 @@ export function createServerClient(apiKey: string): GoogleGenAI
     apiKey,
     apiVersion: "v1beta",
   });
+}
+
+/**
+ * @brief Speak one short line with Gemini TTS.
+ * @param apiKey Server-side API key
+ * @param text Line to read aloud
+ */
+export async function speakLine(apiKey: string, text: string): Promise<SpeechClip>
+{
+  const client = createServerClient(apiKey);
+  let lastError = "TTS failed.";
+  for (const model of TTS_MODELS)
+  {
+    try
+    {
+      await noteAttempt();
+      const response = await client.models.generateContent({
+        model,
+        contents: `Read this aloud in a calm British English voice, at a steady pace, with no extra words:\n${text}`,
+        config: {
+          responseModalities: [Modality.AUDIO],
+          speechConfig: {
+            languageCode: "en-GB",
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: "Kore" },
+            },
+          },
+        },
+      });
+      const inline = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
+      if (!inline?.data)
+      {
+        throw new Error(`${model} returned no audio.`);
+      }
+      return {
+        audioBase64: inline.data,
+        mimeType: inline.mimeType || "audio/wav",
+        model,
+      };
+    }
+    catch (error)
+    {
+      lastError = error instanceof Error ? error.message : `${model} failed.`;
+    }
+  }
+  throw new Error(lastError);
 }
 
 /**

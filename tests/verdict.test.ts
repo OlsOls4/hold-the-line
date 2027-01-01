@@ -11,6 +11,7 @@ import {
   mockMoneyFlowLine,
   pickHighlightClaim,
   plainShareNote,
+  sameCallerQuote,
 } from "../src/shared/verdict";
 
 /**
@@ -89,9 +90,13 @@ describe("verdict highlight and copy", () =>
     expect(mockMoneyFlowLine("Amount not stated", "Payee not stated")).toBe(
       "Mock money flow: the amount and payee are not stated on the page.",
     );
+    expect(mockMoneyFlowLine("Amount not stated", "Northline Supplies")).toBe(
+      "Mock money flow: the amount is not stated on the page. The payee shown is Northline Supplies.",
+    );
     expect(mockMoneyFlowLine("£2,400.00", "Safe Holdings.")).toBe(
       "Mock money flow: £2,400.00 would go to Safe Holdings.",
     );
+    expect(sameCallerQuote("Don't worry — this won't send any money.", "Don't worry — this won't send any money")).toBe(true);
     expect(lastLookHeading("bank", "YOUR BANK\nBranch: Leeds")).toBe("If you did what they asked");
     const analysis = {
       statusLine: "The caller says this will not send any money, but the screen asks you to confirm a transfer.",

@@ -135,12 +135,26 @@ export function displayAccount(account: string): string
  */
 export function mockMoneyFlowLine(amount: string, payee: string): string
 {
-  if (amount === "Amount not stated")
+  const cleanPayee = payee.replace(/\.+$/, "");
+  if (amount === "Amount not stated" && cleanPayee === "Payee not stated")
   {
     return "Mock money flow: the amount and payee are not stated on the page.";
   }
-  const cleanPayee = payee.replace(/\.+$/, "");
+  if (amount === "Amount not stated")
+  {
+    return `Mock money flow: the amount is not stated on the page. The payee shown is ${cleanPayee}.`;
+  }
   return `Mock money flow: ${amount} would go to ${cleanPayee}.`;
+}
+
+/**
+ * @brief True when two caller quotes are the same spoken line.
+ * @param left First quote
+ * @param right Second quote
+ */
+export function sameCallerQuote(left: string, right: string): boolean
+{
+  return normaliseQuote(left) === normaliseQuote(right) && normaliseQuote(left).length > 0;
 }
 
 /**
@@ -261,6 +275,19 @@ function contentTokens(text: string): string[]
 function normaliseSentence(text: string): string
 {
   return text.trim().toLowerCase().replace(/[.!?]+$/g, "");
+}
+
+/**
+ * @brief Normalise a quote for duplicate checks.
+ * @param text Quote text
+ */
+function normaliseQuote(text: string): string
+{
+  return text
+    .trim()
+    .replace(/^[“"']+|[”"']+$/g, "")
+    .replace(/[.!?]+$/g, "")
+    .toLowerCase();
 }
 
 const STOP_WORDS = new Set([
