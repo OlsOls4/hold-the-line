@@ -98,8 +98,8 @@ async function renderCard(shot: ShotList, scene: ShotScene, copy: ResolvedCopy, 
   const subtitle = escapeDraw(fillTokens(scene.subtitle || "", copy, scene.source));
   const seconds = (scene.durationMs / 1000).toFixed(3);
   const filter = [
-    `drawtext=fontfile=${FONT}:text='${title}':fontsize=84:fontcolor=0xf4efe6:x=(w-text_w)/2:y=(h-text_h)/2-40`,
-    `drawtext=fontfile=${FONT}:text='${subtitle}':fontsize=40:fontcolor=0xe0a14a:x=(w-text_w)/2:y=(h-text_h)/2+50`,
+    `drawtext=fontfile=${FONT}:text='${title}':fontsize=84:fontcolor=0xf4efe6:x=(w-text_w)/2:y=(h-text_h)/2-40+8*sin(2*PI*t/3)`,
+    `drawtext=fontfile=${FONT}:text='${subtitle}':fontsize=40:fontcolor=0xe0a14a:x=(w-text_w)/2:y=(h-text_h)/2+50+6*sin(2*PI*t/3)`,
   ].join(",");
   await run("ffmpeg", [
     "-y",
@@ -207,11 +207,26 @@ async function concatScenes(files: string[], output: string): Promise<void>
 async function burnCaptions(input: string, assPath: string, output: string, shot: ShotList): Promise<void>
 {
   const escaped = assPath.replaceAll("\\", "/").replaceAll(":", "\\:").replaceAll("'", "\\'");
+  const duration = (await probeDuration(input)).toFixed(3);
+  const bed = join(WORK, "bed.wav");
+  await run("ffmpeg", [
+    "-y",
+    "-f", "lavfi",
+    "-i", `sine=frequency=196:sample_rate=44100:duration=${duration}`,
+    "-f", "lavfi",
+    "-i", `sine=frequency=247:sample_rate=44100:duration=${duration}`,
+    "-f", "lavfi",
+    "-i", `sine=frequency=294:sample_rate=44100:duration=${duration}`,
+    "-filter_complex",
+    "[0]volume=0.035[a0];[1]volume=0.025[a1];[2]volume=0.018[a2];[a0][a1][a2]amix=inputs=3:normalize=0,afade=t=in:st=0:d=1.2,afade=t=out:st=" +
+      String(Math.max(0, Number(duration) - 1.6)) +
+      ":d=1.6",
+    bed,
+  ]);
   await run("ffmpeg", [
     "-y",
     "-i", input,
-    "-f", "lavfi",
-    "-i", "anullsrc=channel_layout=stereo:sample_rate=44100",
+    "-i", bed,
     "-vf", `ass=${escaped}`,
     "-c:v", "libx264",
     "-pix_fmt", "yuv420p",

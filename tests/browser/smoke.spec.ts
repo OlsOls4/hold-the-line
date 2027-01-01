@@ -97,7 +97,43 @@ test("recorded example does not call the live check", async ({ page }) =>
   await expect(page.locator("#source-badge")).toContainText("recorded Gemini check");
   await expect(page.locator("#verdict-image")).toBeVisible();
   await expect(page.locator("#verdict-caller-quote")).toContainText("won't send any money");
+  await expect(page.locator("#status-line")).toHaveText(
+    "The caller says this will not send any money, but the screen asks you to confirm a transfer.",
+  );
+  await expect(page.locator("#verdict-mismatches")).not.toContainText(
+    "The caller says this will not send any money, but the screen asks you to confirm a transfer.",
+  );
+  await expect(page.locator("#verdict-mismatches li").first()).toContainText("£2,400.00");
   expect(analyseCalls).toBe(0);
+});
+
+test("microphone failure on step 2 asks the visitor to type", async ({ page }) =>
+{
+  await page.route("**/api/status", async (route) =>
+  {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ liveAvailable: true, message: "ready" }),
+    });
+  });
+  await page.addInitScript(() =>
+  {
+    const media = navigator.mediaDevices;
+    if (media)
+    {
+      media.getUserMedia = async () =>
+      {
+        throw new DOMException("Requested device not found", "NotFoundError");
+      };
+    }
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Check my own" }).click();
+  await page.getByRole("button", { name: "No letter to hand? Use our example" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Use my microphone" }).click();
+  await expect(page.locator("#live-status")).toHaveText("Microphone not available. You can type instead.");
 });
 
 test("talk-past-it marks a story change and a genuine round stays calm", async ({ page }) =>

@@ -2,6 +2,17 @@ import { localFallbackAnalysis, type AnalysisClaim, type AnalysisResult, type Ev
 import { NO_WARNING_TEXT } from "../shared/constants";
 import { bindPaymentAction, paymentActionMatches } from "../shared/confirmation";
 import type { BoundConfirmation, EvalResultsFile, PaymentAction } from "../shared/types";
+import {
+  displayAccount,
+  displayAmount,
+  displayPayee,
+  documentQuoteIsRelevant,
+  explanationRepeatsStatus,
+  lastLookHeading,
+  mockMoneyFlowLine,
+  pickHighlightClaim,
+  plainShareNote as buildShareNote,
+} from "../shared/verdict";
 import { playReplay, parseReplayRun, replayBanner, type ReplayEvent, type ReplayHandle, type ReplayRun } from "../replay/engine";
 import { captureVideoFrame, compressFile, type CompressedImage } from "./image";
 import { createTranscribeClient, type TranscribeClient } from "./transcribe";
@@ -613,9 +624,9 @@ async function startListen(): Promise<void>
         void analyseCurrent("Heard on the call.");
       }
     },
-    onError: (text) =>
+    onError: () =>
     {
-      required("live-status").textContent = text;
+      required("live-status").textContent = "Microphone not available. You can type instead.";
     },
   });
   try
@@ -623,11 +634,10 @@ async function startListen(): Promise<void>
     cameraStream = await transcribe.start();
     attachCamera(cameraStream);
   }
-  catch (error)
+  catch
   {
     await stopLive();
-    required("live-status").textContent =
-      error instanceof Error ? error.message : "Could not start transcription.";
+    required("live-status").textContent = "Microphone not available. You can type instead.";
   }
   finally
   {
@@ -716,15 +726,15 @@ async function stopLive(): Promise<void>
 async function showLastLook(fields: { payee: string; amount: string; account: string }): Promise<void>
 {
   const amount = displayAmount(fields.amount);
-  required("last-look-heading").textContent = policyId === "supplier" ? "If you paid this invoice" : "If you tapped Confirm";
+  const payee = displayPayee(fields.payee);
+  required("last-look-heading").textContent = lastLookHeading(policyId, documentBuffer);
   const card = required("last-look");
   card.hidden = false;
   card.classList.remove("paused");
   required("money-token").textContent = amount;
-  required("money-payee").textContent = fields.payee || "Payee unknown";
-  required("last-look-account").textContent = fields.account ? `Account: ${fields.account}` : "";
-  required("last-look-detail").textContent =
-    `Mock money flow: ${amount} would go to ${fields.payee || "an unknown payee"}.`;
+  required("money-payee").textContent = payee;
+  required("last-look-account").textContent = displayAccount(fields.account);
+  required("last-look-detail").textContent = mockMoneyFlowLine(amount, payee);
   required("last-look-result").textContent = "";
   lastLookAction = await openBoundLook(fields);
   lastLookBinding = await bindPaymentAction(lastLookAction);
@@ -764,7 +774,7 @@ async function stopLastLook(): Promise<void>
 async function copySummary(): Promise<void>
 {
   const analysis = currentAnalysis;
-  const text = plainShareNote(analysis);
+  const text = buildShareNote(analysis, callerBuffer, documentBuffer);
   try
   {
     await navigator.clipboard.writeText(text);
@@ -834,12 +844,13 @@ function renderAnalysis(analysis: AnalysisResult): void
     list.appendChild(claimItem(claim));
   }
 
-  const highlight = analysis.claims.find(
-    (claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected",
-  );
+  const highlight = pickHighlightClaim(analysis.claims);
   if (highlight)
   {
-    showQuotes(highlight.callerQuote, highlight.documentQuote);
+    showQuotes(
+      highlight.callerQuote,
+      documentQuoteIsRelevant(highlight) ? highlight.documentQuote : "",
+    );
     drawEvidence(analysis);
   }
   else
@@ -1166,13 +1177,16 @@ function renderMismatches(analysis: AnalysisResult): void
     })
     .sort((left, right) => Number(Boolean(right.callerQuote && right.documentQuote)) - Number(Boolean(left.callerQuote && left.documentQuote)));
   const useful = rows.filter((claim) => !claim.explanation.startsWith("Decision 2 scored"));
-  const secrecy = useful.find((claim) => /secret|accounts team|don't tell/i.test(`${claim.callerQuote} ${claim.explanation}`));
-  const shown = useful.slice(0, 3);
+  const statusLine = verdictStatusLine(analysis);
+  const distinct = useful.filter((claim) => !explanationRepeatsStatus(plainMismatch(claim), statusLine));
+  const pool = distinct.length > 0 ? distinct : useful;
+  const secrecy = pool.find((claim) => /secret|accounts team|don't tell/i.test(`${claim.callerQuote} ${claim.explanation}`));
+  const shown = pool.slice(0, 3);
   if (secrecy && !shown.includes(secrecy))
   {
     shown[shown.length - 1] = secrecy;
   }
-  if (useful.length === 0)
+  if (pool.length === 0)
   {
     const item = document.createElement("li");
     item.textContent = "No mismatch stood out in what was checked. This does not mean the call is safe.";
@@ -1191,7 +1205,7 @@ function renderMismatches(analysis: AnalysisResult): void
       caller.textContent = `They said: “${claim.callerQuote}”`;
       item.appendChild(caller);
     }
-    if (claim.documentQuote)
+    if (documentQuoteIsRelevant(claim))
     {
       const page = document.createElement("strong");
       page.textContent = `The page says: “${claim.documentQuote}”`;
@@ -1263,7 +1277,7 @@ function hideQuotes(): void
  */
 function drawEvidence(analysis: AnalysisResult): void
 {
-  const claim = analysis.claims.find((item) => item.box);
+  const claim = pickHighlightClaim(analysis.claims);
   if (claim?.box)
   {
     drawBox(claim.box, claim.callerQuote);
@@ -1432,7 +1446,7 @@ function showVerdictPage(analysis: AnalysisResult): void
   const image = required("verdict-image") as HTMLImageElement;
   const pageText = required("verdict-page-text");
   const source = (required("document-image") as HTMLImageElement).src;
-  const highlight = analysis.claims.find((claim) => claim.box) ?? analysis.claims.find((claim) => claim.callerQuote);
+  const highlight = pickHighlightClaim(analysis.claims);
   const box = highlight?.box ?? null;
   evidence.hidden = false;
   if (source && !(required("document-image") as HTMLImageElement).hidden)
@@ -1465,7 +1479,7 @@ function showVerdictPage(analysis: AnalysisResult): void
     pageText.textContent = analysis.documentText || documentBuffer;
   }
   const quote = required("verdict-caller-quote");
-  const callerQuote = highlight?.callerQuote || callerBuffer;
+  const callerQuote = highlight?.callerQuote || "";
   quote.hidden = !callerQuote;
   quote.textContent = callerQuote ? `They said: “${callerQuote}”` : "";
 }
@@ -1506,32 +1520,6 @@ function drawVerdictBox(box: EvidenceBox): void
   context.strokeStyle = "#8d241c";
   context.lineWidth = 3;
   context.strokeRect(x, y, width, height);
-}
-
-/**
- * @brief Show an unknown amount in plain words.
- * @param amount Amount from the check
- */
-function displayAmount(amount: string): string
-{
-  if (!amount.trim() || /unknown|not stated/i.test(amount))
-  {
-    return "Amount not stated";
-  }
-  return amount;
-}
-
-/**
- * @brief Build a short note without model names or scores.
- * @param analysis Analysis result
- */
-function plainShareNote(analysis: AnalysisResult | null): string
-{
-  const claim = analysis?.claims.find((item) => item.callerQuote || item.documentQuote);
-  const said = claim?.callerQuote || callerBuffer || "something that worried me";
-  const page = claim?.documentQuote || documentBuffer.split("\n")[0] || "the page in front of me";
-  const flagged = analysis ? verdictStatusLine(analysis) : "the story did not hold up";
-  return `I got a call. They said: “${said}”. The page says: “${page}”. Hold the Line flagged: ${flagged}. I'm going to hang up and call 159.`;
 }
 
 /**
