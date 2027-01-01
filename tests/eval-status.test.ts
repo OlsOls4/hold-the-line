@@ -18,6 +18,9 @@ describe("evaluation status honesty", () =>
       falseAlarms: 0,
       trueNegatives: 0,
       meanTimeToWarningMs: null,
+      precision: null,
+      recall: null,
+      falseAlarmIds: [],
       results: [
         {
           id: "hard-paraphrase-protect",

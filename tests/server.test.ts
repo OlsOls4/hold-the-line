@@ -60,6 +60,53 @@ describe("HTTP analysis routes", () =>
     expect(body.analysis.warning).toBeTruthy();
   });
 
+  it("streams a local early-signs line before the final check", async () =>
+  {
+    process.env.LIVE_MODE_ENABLED = "false";
+    await boot();
+    const started = Date.now();
+    const response = await fetch(`http://127.0.0.1:${port}/api/analyse-stream`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        callerText: "This won't send any money. Just tap the button.",
+        documentText: "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
+        policyId: "bank",
+      }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type") || "").toContain("text/event-stream");
+    const reader = response.body?.getReader();
+    expect(reader).toBeTruthy();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let earlyAt = 0;
+    let sawFinal = false;
+    while (reader)
+    {
+      const chunk = await reader.read();
+      if (chunk.done)
+      {
+        break;
+      }
+      buffer += decoder.decode(chunk.value, { stream: true });
+      if (!earlyAt && buffer.includes("event: early"))
+      {
+        earlyAt = Date.now() - started;
+      }
+      if (buffer.includes("event: final"))
+      {
+        sawFinal = true;
+      }
+    }
+    expect(earlyAt).toBeGreaterThan(0);
+    expect(earlyAt).toBeLessThan(3000);
+    expect(buffer).toContain("local-early");
+    expect(buffer).toContain("Checking... early signs:");
+    expect(buffer).not.toMatch(/call is safe(?!\.)/);
+    expect(sawFinal).toBe(true);
+  });
+
   it("counts a mocked Gemini fallback path against the persistent daily budget", async () =>
   {
     const dir = await mkdtemp(join(tmpdir(), "hold-fallback-budget-"));
@@ -87,7 +134,7 @@ describe("HTTP analysis routes", () =>
     const body = (await response.json()) as { analysis: { source: string } };
     expect(response.status).toBe(200);
     expect(body.analysis.source).toBe("local_fallback");
-    expect((await readBudget()).used).toBe(1);
+    expect((await readBudget()).used).toBe(2);
   });
 
   it("rejects a last-look confirmation if the amount changed", async () =>
@@ -158,7 +205,7 @@ describe("HTTP analysis routes", () =>
     expect(status.status).toBe(200);
     expect(body.liveModeEnabled).toBe(true);
     expect(body.liveAvailable).toBe(true);
-    expect(body.remainingBudget).toBe(150);
+    expect(body.remainingBudget).toBe(600);
   });
 
   it("loads the bundled published API with plain Node", async () =>

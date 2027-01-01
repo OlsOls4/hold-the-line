@@ -36,25 +36,25 @@ describe("persistent daily budget", () =>
     expect(dailyBudget()).toBe(0);
   });
 
-  it("keeps the local daily budget at 20 and uses 150 on the published host", async () =>
+  it("keeps the local daily budget at 20 and uses 600 on the published host", async () =>
   {
     const { liveModeEnabled } = await import("../server/gate");
     expect(dailyBudget()).toBe(20);
     expect(liveModeEnabled()).toBe(false);
     process.env.CURSOR_APP_ID = "app_test";
     process.env.GEMINI_API_KEY = "test-key";
-    expect(dailyBudget()).toBe(150);
+    expect(dailyBudget()).toBe(600);
     expect(liveModeEnabled()).toBe(true);
     process.env.LIVE_MODE_ENABLED = "false";
     expect(liveModeEnabled()).toBe(false);
   });
 
-  it("treats the published API runtime as a live host with a 150-call budget", async () =>
+  it("treats the published API runtime as a live host with a 600-call budget", async () =>
   {
     const { liveModeEnabled } = await import("../server/gate");
     process.env.HOLD_PUBLISHED_RUNTIME = "1";
     process.env.GEMINI_API_KEY = "test-key";
-    expect(dailyBudget()).toBe(150);
+    expect(dailyBudget()).toBe(600);
     expect(liveModeEnabled()).toBe(true);
   });
 });

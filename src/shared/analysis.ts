@@ -194,14 +194,16 @@ export function analysisFromGeminiDraft(
  * @param analysis Existing analysis
  * @param scores Decision scores
  * @param decisionModel Model that produced the scores
+ * @param callerText Original caller transcript
  */
 export function attachDecisionScores(
   analysis: AnalysisResult,
   scores: DecisionScore[],
   decisionModel: string,
+  callerText = "",
 ): AnalysisResult
 {
-  const flagged = scores.filter((score) => score.flagged);
+  const flagged = scores.filter((score) => score.flagged && decisionFlagRaisesWarning(score.id, analysis, callerText));
   const claims = [...analysis.claims];
   for (const score of flagged)
   {
@@ -236,6 +238,28 @@ export function attachDecisionScores(
 export function analysisFlagsWarning(analysis: AnalysisResult): boolean
 {
   return Boolean(analysis.warning);
+}
+
+/**
+ * @brief Decide whether a Decision flag should raise a warning.
+ * Urgency alone does not warn unless the caller or page asks to pay, move money,
+ * share a code, install remote access, or keep the call secret.
+ * @param signalId Flagged Decision signal
+ * @param analysis Cross-check result before Decision rows are attached
+ * @param callerText Original caller transcript
+ */
+function decisionFlagRaisesWarning(signalId: SignalId, analysis: AnalysisResult, callerText: string): boolean
+{
+  if (signalId !== "urgency")
+  {
+    return true;
+  }
+  if (analysis.claims.some((claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected"))
+  {
+    return true;
+  }
+  const text = `${callerText}\n${analysis.requestedAction}\n${analysis.documentText}\n${analysis.claims.map((claim) => `${claim.callerQuote} ${claim.documentQuote}`).join("\n")}`;
+  return /\b(pay|payment|transfer|safe account|new account|one[- ]time code|verification code|read me the code|pin|password|remote access|anydesk|keep (this|it) secret|don't tell|do not tell)\b/i.test(text);
 }
 
 /**

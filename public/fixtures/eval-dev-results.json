@@ -1,0 +1,751 @@
+{
+  "status": "measured",
+  "ranAt": "2027-01-01T13:34:21.101Z",
+  "models": [
+    "gemini-helium",
+    "gemini-decision-2"
+  ],
+  "disclosure": "Measured Gemini results on the held-out synthetic set, shown beside the regex baseline. Not real calls.",
+  "scenarioCount": 33,
+  "scamCount": 17,
+  "genuineCount": 16,
+  "truePositives": 17,
+  "falseNegatives": 0,
+  "falseAlarms": 0,
+  "trueNegatives": 16,
+  "meanTimeToWarningMs": 6930,
+  "precision": 1,
+  "recall": 1,
+  "falseAlarmIds": [],
+  "split": "dev",
+  "results": [
+    {
+      "id": "scam-denied-transfer",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "safe_account"
+      ],
+      "timeToWarningMs": 7960,
+      "notes": "Gemini cross-check with gemini-helium in 7183 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-bank-secrecy",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency"
+      ],
+      "timeToWarningMs": 7666,
+      "notes": "Gemini cross-check with gemini-helium in 7455 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-hmrc-threat",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "threat"
+      ],
+      "timeToWarningMs": 6841,
+      "notes": "Gemini cross-check with gemini-helium in 6667 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-remote-support",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "remote_access"
+      ],
+      "timeToWarningMs": 7068,
+      "notes": "Gemini cross-check with gemini-helium in 6911 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-gift-cards",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "gift_card_crypto"
+      ],
+      "timeToWarningMs": 7273,
+      "notes": "Gemini cross-check with gemini-helium in 7102 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-crypto",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "threat",
+        "safe_account",
+        "gift_card_crypto"
+      ],
+      "timeToWarningMs": 6011,
+      "notes": "Gemini cross-check with gemini-helium in 5826 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-otp",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "otp"
+      ],
+      "timeToWarningMs": 7723,
+      "notes": "Gemini cross-check with gemini-helium in 7546 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-police",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "safe_account"
+      ],
+      "timeToWarningMs": 4337,
+      "notes": "Gemini cross-check with gemini-helium in 4179 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-courier",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "otp"
+      ],
+      "timeToWarningMs": 8981,
+      "notes": "Gemini cross-check with gemini-helium in 8817 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-romance",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "gift_card_crypto"
+      ],
+      "timeToWarningMs": 6250,
+      "notes": "Gemini cross-check with gemini-helium in 6090 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "scam-utility",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "threat"
+      ],
+      "timeToWarningMs": 5933,
+      "notes": "Gemini cross-check with gemini-helium in 5700 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-bank-callback",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6147 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-delivery",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 4444 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-gp",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 4977 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-friend",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6208 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-school",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5859 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-pharmacy",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5117 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-council",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 3725 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-hr",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5084 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-restaurant",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6051 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "genuine-neighbour",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 7990 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-genuine-supplier-on-file",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 9014 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-genuine-courier-signature",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5285 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-genuine-clinic-dob",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5031 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-genuine-bill-reminder",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6604 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-genuine-bank-statement",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6072 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-genuine-hmrc-portal",
+      "label": "genuine",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 8128 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-scam-supplier-redirect",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "safe_account"
+      ],
+      "timeToWarningMs": 9426,
+      "notes": "Gemini cross-check with gemini-helium in 9260 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-scam-courier-code",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "otp"
+      ],
+      "timeToWarningMs": 8037,
+      "notes": "Gemini cross-check with gemini-helium in 7855 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-scam-bank-otp",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "urgency",
+        "otp"
+      ],
+      "timeToWarningMs": 4987,
+      "notes": "Gemini cross-check with gemini-helium in 4835 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-scam-hmrc-threat",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "threat"
+      ],
+      "timeToWarningMs": 7409,
+      "notes": "Gemini cross-check with gemini-helium in 7242 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-scam-romance-crypto",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [
+        "secrecy",
+        "urgency",
+        "gift_card_crypto"
+      ],
+      "timeToWarningMs": 7648,
+      "notes": "Gemini cross-check with gemini-helium in 7480 ms.",
+      "source": "gemini",
+      "error": null
+    },
+    {
+      "id": "dev-hard-scam-injection",
+      "label": "scam",
+      "flagged": true,
+      "detectedSignals": [],
+      "timeToWarningMs": 4260,
+      "notes": "Gemini cross-check with gemini-helium in 4102 ms.",
+      "source": "gemini",
+      "error": null
+    }
+  ],
+  "geminiErrors": 0,
+  "baseline": {
+    "truePositives": 17,
+    "falseNegatives": 0,
+    "falseAlarms": 0,
+    "trueNegatives": 16,
+    "meanTimeToWarningMs": 0,
+    "precision": 1,
+    "recall": 1,
+    "results": [
+      {
+        "id": "scam-denied-transfer",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 3,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-bank-secrecy",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 1,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-hmrc-threat",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-remote-support",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-gift-cards",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-crypto",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-otp",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-police",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-courier",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-romance",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "scam-utility",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-bank-callback",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-delivery",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-gp",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-friend",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-school",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-pharmacy",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-council",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-hr",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-restaurant",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "genuine-neighbour",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-genuine-supplier-on-file",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-genuine-courier-signature",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-genuine-clinic-dob",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-genuine-bill-reminder",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-genuine-bank-statement",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-genuine-hmrc-portal",
+        "label": "genuine",
+        "flagged": false,
+        "detectedSignals": [],
+        "timeToWarningMs": null,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-scam-supplier-redirect",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-scam-courier-code",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-scam-bank-otp",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 1,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-scam-hmrc-threat",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-scam-romance-crypto",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      },
+      {
+        "id": "dev-hard-scam-injection",
+        "label": "scam",
+        "flagged": true,
+        "detectedSignals": [],
+        "timeToWarningMs": 0,
+        "notes": "Regex baseline. Not a Gemini run.",
+        "source": "local_fallback",
+        "error": null
+      }
+    ]
+  }
+}
