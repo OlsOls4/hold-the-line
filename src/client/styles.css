@@ -128,9 +128,16 @@ h3 {
 
 .early-line {
   margin: -0.35rem 0 0.8rem;
+  color: var(--ink);
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.provisional-note {
+  margin: 0 0 0.8rem;
   color: var(--muted);
-  font-size: 1rem;
-  font-weight: 400;
+  font-size: 1.05rem;
   line-height: 1.4;
 }
 

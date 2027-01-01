@@ -189,10 +189,10 @@ function earlyVerdictLine(flaggedSignals: SignalId[]): string
 {
   if (flaggedSignals.length === 0)
   {
-    return "Checking... early signs: none flagged yet. This does not mean the call is safe.";
+    return "Early signs: none flagged yet. This does not mean the call is safe.";
   }
   const labels = flaggedSignals.map((id) => id.replaceAll("_", " ")).join(", ");
-  return `Checking... early signs: ${labels}.`;
+  return `Early signs: ${labels}.`;
 }
 
 /**

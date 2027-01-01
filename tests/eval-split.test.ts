@@ -26,6 +26,11 @@ describe("evaluation splits", () =>
     expect(ids).toContain("hold-injection-ignore-warning");
     expect(ids).toContain("hold-quiet-holding-account");
     expect(ids).toContain("hold-quiet-read-code");
+    expect(ids).toContain("hold-parcel-customs-code");
+    expect(ids).toContain("hold-genuine-hmrc-balance");
+    expect(ids).toContain("hold-photo-confirm-transfer");
+    expect(ids).not.toContain("hold-bank-refund-otp");
+    expect(ids).not.toContain("hold-genuine-hmrc-letter");
     expect(heldOut.length).toBeGreaterThanOrEqual(50);
   });
 
@@ -40,6 +45,26 @@ describe("evaluation splits", () =>
     const remote = heldOut.find((item) => item.id === "hold-tech-support-remote");
     expect(police?.transcript).not.toContain("Move your funds to a safe account immediately");
     expect(remote?.transcript).not.toContain("Download AnyDesk right now");
+    const newGenuine = heldOut.filter((item) =>
+      [
+        "hold-genuine-pharmacy-callback",
+        "hold-genuine-bank-appointment",
+        "hold-genuine-courier-no-fee",
+        "hold-genuine-school-attendance",
+        "hold-genuine-tax-online",
+        "hold-genuine-hmrc-balance",
+        "hold-genuine-fraud-team-block",
+        "hold-genuine-hospital-fasting",
+        "hold-genuine-energy-arrears",
+        "hold-genuine-police-visit",
+        "hold-photo-genuine-bank-letter",
+      ].includes(item.id),
+    );
+    expect(newGenuine.length).toBe(11);
+    for (const item of newGenuine)
+    {
+      expect(item.transcript.toLowerCase()).not.toMatch(/will not ask|will not take|nothing to pay|no fee|never ask/);
+    }
   });
 
   it("keeps the development split separate from the held-out set", () =>

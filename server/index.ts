@@ -15,7 +15,7 @@ import {
 import { scanInjection } from "../src/shared/injection";
 import type { ApiStatus, PaymentAction } from "../src/shared/types";
 import { analysisWarned, runAnalysis } from "./analyse";
-import { localFallbackAnalysis } from "../src/shared/analysis";
+import { localFallbackAnalysis, provisionalEvidence } from "../src/shared/analysis";
 import { confirmPaymentLook, openPaymentLook } from "./looks";
 import { dailyBudget, liveModeEnabled, remainingBudget, takeBudgetSlots } from "./gate";
 import {
@@ -596,6 +596,8 @@ async function handleAnalyseStream(req: IncomingMessage, res: ServerResponse): P
   res.flushHeaders();
   const localEarly = localEarlyLine(callerText, documentText, policyId);
   res.write(`event: early\ndata: ${JSON.stringify(localEarly)}\n\n`);
+  const provisional = provisionalEvidence(callerText, documentText, policyId);
+  res.write(`event: provisional\ndata: ${JSON.stringify(provisional)}\n\n`);
   const result = await runAnalysis(
     {
       callerText,
@@ -875,8 +877,8 @@ function localEarlyLine(
   const warned = analysisWarned(local);
   return {
     line: warned
-      ? "Checking... early signs: the local check found a mismatch or unsafe request."
-      : "Checking... early signs: the local check has not flagged this yet. This does not mean the call is safe.",
+      ? "Early signs: the local check found a mismatch or unsafe request."
+      : "Early signs: the local check has not flagged this yet. This does not mean the call is safe.",
     flaggedSignals: [],
     elapsedMs: 0,
     decisionModel: "local-early",

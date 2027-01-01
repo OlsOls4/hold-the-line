@@ -102,7 +102,10 @@ describe("HTTP analysis routes", () =>
     expect(earlyAt).toBeGreaterThan(0);
     expect(earlyAt).toBeLessThan(3000);
     expect(buffer).toContain("local-early");
-    expect(buffer).toContain("Checking... early signs:");
+    expect(buffer).toContain("Early signs:");
+    expect(buffer).toContain("event: provisional");
+    expect(buffer).toContain("Provisional local check");
+    expect(buffer).not.toContain("Checking... early signs:");
     expect(buffer).not.toMatch(/call is safe(?!\.)/);
     expect(sawFinal).toBe(true);
   });

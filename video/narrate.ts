@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { GoogleGenAI, Modality } from "@google/genai";
 import type { ShotList } from "./types";
@@ -29,17 +29,17 @@ export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
 {
   const key = process.env.GEMINI_API_KEY?.trim();
   const apiBase = process.env.HOLD_THE_LINE_API_BASE?.trim() ?? "";
-  if (!key && !apiBase)
-  {
-    throw new Error("Narration needs GEMINI_API_KEY.");
-  }
   await mkdir(join(WORK, "narration"), { recursive: true });
   const client = key ? new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" }) : null;
+  const saved = await readSavedNarration();
+  await snapshotSavedClips(saved.byText);
   const clips: NarrationClip[] = [];
-  let modelUsed = "";
+  let modelUsed = saved.model;
   let previousSpoken = "";
   let cursor = 0;
   let index = 0;
+  let reused = 0;
+  let spokenCount = 0;
   for (const scene of shot.scenes)
   {
     for (const caption of scene.captions)
@@ -50,10 +50,24 @@ export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
         continue;
       }
       const path = join(WORK, "narration", `line-${String(index).padStart(2, "0")}.wav`);
-      const spoken = client
-        ? await speakLine(client, text, path)
-        : await speakLineViaPublishedApi(apiBase, text, path);
-      modelUsed = spoken.model;
+      const existing = saved.byText.get(text);
+      if (existing && await fileExists(existing))
+      {
+        await copyFile(existing, path);
+        reused += 1;
+      }
+      else
+      {
+        if (!key && !apiBase)
+        {
+          throw new Error(`Narration needs GEMINI_API_KEY to speak a changed line: ${text}`);
+        }
+        const spoken = client
+          ? await speakLine(client, text, path)
+          : await speakLineViaPublishedApi(apiBase, text, path);
+        modelUsed = spoken.model;
+        spokenCount += 1;
+      }
       clips.push({ startMs: cursor + caption.atMs, path, text });
       previousSpoken = text;
       index += 1;
@@ -62,8 +76,88 @@ export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
   }
   const mixPath = join(WORK, "narration.wav");
   await mixNarration(clips, cursor, mixPath);
-  await writeFile(join(WORK, "narration.json"), `${JSON.stringify({ model: modelUsed, clips }, null, 2)}\n`);
-  return { model: modelUsed, clips, mixPath };
+  await writeFile(join(WORK, "narration.json"), `${JSON.stringify({ model: modelUsed || "gemini-3.8-flash-tts", clips }, null, 2)}\n`);
+  console.log(`Narration reused ${reused} line(s) and spoke ${spokenCount} changed line(s).`);
+  return { model: modelUsed || "gemini-3.8-flash-tts", clips, mixPath };
+}
+
+/**
+ * @brief Copy saved clips aside so a later line cannot overwrite a clip still needed.
+ * @param byText Saved clip paths keyed by spoken text
+ */
+async function snapshotSavedClips(byText: Map<string, string>): Promise<void>
+{
+  const reuseDir = join(WORK, "narration-reuse");
+  await mkdir(reuseDir, { recursive: true });
+  let index = 0;
+  for (const [text, path] of byText)
+  {
+    if (!await fileExists(path))
+    {
+      continue;
+    }
+    const snapshot = join(reuseDir, `saved-${String(index).padStart(2, "0")}.wav`);
+    await copyFile(path, snapshot);
+    byText.set(text, snapshot);
+    index += 1;
+  }
+}
+
+/**
+ * @brief Load previously spoken lines so unchanged narration can be reused.
+ */
+async function readSavedNarration(): Promise<{ model: string; byText: Map<string, string> }>
+{
+  const byText = new Map<string, string>();
+  try
+  {
+    const raw = await readFile(join(WORK, "narration.json"), "utf8");
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    {
+      return { model: "", byText };
+    }
+    const record = parsed as { model?: unknown; clips?: unknown };
+    const model = typeof record.model === "string" ? record.model : "";
+    if (!Array.isArray(record.clips))
+    {
+      return { model, byText };
+    }
+    for (const clip of record.clips)
+    {
+      if (!clip || typeof clip !== "object" || Array.isArray(clip))
+      {
+        continue;
+      }
+      const item = clip as { text?: unknown; path?: unknown };
+      if (typeof item.text === "string" && typeof item.path === "string")
+      {
+        byText.set(item.text, item.path);
+      }
+    }
+    return { model, byText };
+  }
+  catch
+  {
+    return { model: "", byText };
+  }
+}
+
+/**
+ * @brief True when a path already exists.
+ * @param path File path
+ */
+async function fileExists(path: string): Promise<boolean>
+{
+  try
+  {
+    await access(path);
+    return true;
+  }
+  catch
+  {
+    return false;
+  }
 }
 
 /**

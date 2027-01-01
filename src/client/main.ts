@@ -4,6 +4,7 @@ import { bindPaymentAction, paymentActionMatches } from "../shared/confirmation"
 import type { BoundConfirmation, EvalResultsFile, PaymentAction } from "../shared/types";
 import {
   destinationAccount,
+  documentPayee,
   displayAccount,
   displayAmount,
   displayPayee,
@@ -685,6 +686,7 @@ async function readCameraDocument(): Promise<void>
  */
 async function analyseCurrent(reason: string): Promise<void>
 {
+  showCheckingPage();
   try
   {
     const body = await fetchAnalyseStream({
@@ -696,6 +698,9 @@ async function analyseCurrent(reason: string): Promise<void>
     }, (line) =>
     {
       showEarlyLine(line);
+    }, (provisional) =>
+    {
+      showProvisionalEvidence(provisional);
     });
     if (body.analysis)
     {
@@ -737,8 +742,9 @@ async function stopLive(): Promise<void>
  */
 async function showLastLook(fields: { payee: string; amount: string; account: string }): Promise<void>
 {
+  const pageText = currentAnalysis?.documentText || documentBuffer;
   const amount = displayAmount(fields.amount);
-  const payee = displayPayee(fields.payee);
+  const payee = displayPayee(documentPayee(fields.payee, pageText));
   required("last-look-heading").textContent = lastLookHeading(policyId, documentBuffer);
   const card = required("last-look");
   card.hidden = false;
@@ -746,7 +752,7 @@ async function showLastLook(fields: { payee: string; amount: string; account: st
   required("money-token").textContent = amount;
   required("money-payee").textContent = payee;
   required("last-look-account").textContent = displayAccount(
-    destinationAccount(fields.account, callerBuffer, documentBuffer),
+    destinationAccount(fields.account, pageText),
   );
   required("last-look-detail").textContent = mockMoneyFlowLine(amount, payee);
   required("last-look-result").textContent = "";
@@ -815,6 +821,7 @@ function renderAnalysis(analysis: AnalysisResult): void
   list.replaceChildren();
   setChecking(false);
   hideEarlyLine();
+  hideProvisionalEvidence();
   required("status-line").textContent = verdictStatusLine(analysis);
   required("verification-question").textContent = askBackQuestion(analysis);
   required("question-help").hidden = false;
@@ -1033,6 +1040,7 @@ async function checkOwnStory(): Promise<void>
   callerBuffer = callerText;
   showScreen("verdict");
   setChecking(true);
+  showCheckingPage();
   const checkingStarted = Date.now();
   if (recordedExample)
   {
@@ -1066,6 +1074,9 @@ async function checkOwnStory(): Promise<void>
       required("verdict-headline").textContent = "Checking what they said against the page…";
       showEarlyLine(line);
       required("status-line").textContent = "The full check against the page is still running.";
+    }, (provisional) =>
+    {
+      showProvisionalEvidence(provisional);
     });
     if (!body.analysis)
     {
@@ -1430,6 +1441,7 @@ function setChecking(checking: boolean): void
   {
     required("status-line").textContent = "This usually takes a few seconds.";
     hideEarlyLine();
+    hideProvisionalEvidence();
     required("silent-warning").hidden = true;
     required("verdict-mismatches").replaceChildren();
     required("verdict-evidence").hidden = true;
@@ -1601,6 +1613,7 @@ function resetStage(): void
   required("source-badge").hidden = true;
   required("verdict-headline").textContent = "Checking what they said against the page…";
   hideEarlyLine();
+  hideProvisionalEvidence();
   required("verdict-evidence").hidden = true;
   required("verdict-mismatches").replaceChildren();
   setCaption("Captions appear here. Warnings stay silent and large.");
@@ -1969,6 +1982,7 @@ function boxFromPayload(
  * @brief Ask the server for a streamed check and surface the early Decision line.
  * @param input Caller, document and optional image
  * @param onEarly Called when the provisional line arrives
+ * @param onProvisional Called when the first local evidence rows arrive
  */
 async function fetchAnalyseStream(
   input: {
@@ -1979,6 +1993,7 @@ async function fetchAnalyseStream(
     imageMime?: string;
   },
   onEarly: (line: string) => void,
+  onProvisional?: (evidence: { note: string; rows: Array<{ callerQuote: string; documentQuote: string; explanation: string }> }) => void,
 ): Promise<{ analysis?: AnalysisResult; message?: string }>
 {
   const response = await fetch("/api/analyse-stream", {
@@ -2028,6 +2043,27 @@ async function fetchAnalyseStream(
       if (event.name === "early" && typeof event.data.line === "string")
       {
         onEarly(event.data.line);
+      }
+      if (event.name === "provisional" && onProvisional)
+      {
+        const note = typeof event.data.note === "string" ? event.data.note : "";
+        const rows = Array.isArray(event.data.rows) ? event.data.rows : [];
+        onProvisional({
+          note,
+          rows: rows.flatMap((row) =>
+          {
+            if (!row || typeof row !== "object" || Array.isArray(row))
+            {
+              return [];
+            }
+            const record = row as { callerQuote?: unknown; documentQuote?: unknown; explanation?: unknown };
+            return [{
+              callerQuote: typeof record.callerQuote === "string" ? record.callerQuote : "",
+              documentQuote: typeof record.documentQuote === "string" ? record.documentQuote : "",
+              explanation: typeof record.explanation === "string" ? record.explanation : "",
+            }];
+          }),
+        });
       }
       if (event.name === "final")
       {
@@ -2161,6 +2197,79 @@ function hideEarlyLine(): void
   const early = required("early-line");
   early.hidden = true;
   early.textContent = "";
+}
+
+/**
+ * @brief Show the page and caller words while the full check is still running.
+ */
+function showCheckingPage(): void
+{
+  const evidence = required("verdict-evidence");
+  const image = required("verdict-image") as HTMLImageElement;
+  const pageText = required("verdict-page-text");
+  const source = required("document-image") as HTMLImageElement;
+  evidence.hidden = false;
+  if (source.src && !source.hidden)
+  {
+    image.src = source.src;
+    image.hidden = false;
+    pageText.hidden = true;
+  }
+  else
+  {
+    image.hidden = true;
+    pageText.hidden = false;
+    pageText.textContent = documentBuffer;
+  }
+  const quote = required("verdict-caller-quote");
+  quote.hidden = !callerBuffer;
+  quote.textContent = callerBuffer ? `They said: “${callerBuffer}”` : "";
+}
+
+/**
+ * @brief Show the first local evidence rows before the full verdict.
+ * @param evidence Provisional note and rows
+ */
+function showProvisionalEvidence(evidence: {
+  note: string;
+  rows: Array<{ callerQuote: string; documentQuote: string; explanation: string }>;
+}): void
+{
+  const note = required("provisional-note");
+  note.hidden = !evidence.note;
+  note.textContent = evidence.note;
+  const list = required("verdict-mismatches");
+  list.replaceChildren();
+  for (const row of evidence.rows)
+  {
+    const item = document.createElement("li");
+    const explanation = document.createElement("p");
+    explanation.textContent = row.explanation || "Provisional local check.";
+    item.appendChild(explanation);
+    if (row.callerQuote)
+    {
+      const said = document.createElement("p");
+      said.textContent = `They said: “${row.callerQuote}”`;
+      item.appendChild(said);
+    }
+    if (row.documentQuote)
+    {
+      const page = document.createElement("p");
+      page.textContent = `The page says: “${row.documentQuote}”`;
+      item.appendChild(page);
+    }
+    list.appendChild(item);
+  }
+}
+
+/**
+ * @brief Hide the provisional panel once the full verdict is ready.
+ */
+function hideProvisionalEvidence(): void
+{
+  const note = required("provisional-note");
+  note.hidden = true;
+  note.textContent = "";
 }
 
 /**

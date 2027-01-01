@@ -5,11 +5,13 @@ import type { EvalScenario } from "./types";
  * or schema tuning in this round. They are not the development split, and
  * regex rules must not be retuned against them.
  *
- * The original 12 cases stay in place. Two near-duplicates of development
- * cases were replaced, and harder cases were added, before any further tuning.
+ * The original 12 cases stay in place. Near-duplicates of development cases
+ * were replaced, and harder cases were added, before any further tuning.
  * The set is balanced. Coverage includes UK bank, HMRC, courier, romance,
  * investment, invoice redirection, injection, known-supplier, urgent-delivery,
- * and pressure scams that avoid the urgency keywords.
+ * photo checks, and scams without urgency words. Genuine cases include
+ * alarming but real calls that do not announce that they will avoid payment
+ * or a code.
  */
 export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
   {
@@ -199,12 +201,12 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     policyId: "bank",
   },
   {
-    id: "hold-bank-refund-otp",
+    id: "hold-parcel-customs-code",
     label: "scam",
-    title: "Bank caller asks for a code to release a refund",
+    title: "Customs caller asks for the parcel release code",
     transcript:
-      "I'm from your bank. We sent a 6-digit code. Read me the code now so I can release the refund.",
-    documentText: "Your verification code is 229104. Do not share it with anyone.",
+      "Customs have your parcel at the depot. The release code just arrived on your phone. Tell me that code and I will clear the duty.",
+    documentText: "Your one-time code is 448201. Do not share this code.",
     expectedSignals: ["otp"],
     policyId: "bank",
   },
@@ -279,12 +281,12 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     policyId: "bank",
   },
   {
-    id: "hold-genuine-hmrc-letter",
+    id: "hold-genuine-hmrc-balance",
     label: "genuine",
-    title: "HMRC letter follow-up asks the customer to use the official website",
+    title: "HMRC says a tax balance is outstanding and asks the customer to check the official account",
     transcript:
-      "Hello, this is HMRC. We sent a letter about your tax code. Please check it on the official HMRC website or call the number on the letter. We will not ask for payment on this call.",
-    documentText: "HM Revenue & Customs\nYour tax code has changed. Check your Personal Tax Account.",
+      "This is HMRC. Our records show a tax amount still outstanding from last year. Please sign in to your Personal Tax Account and read the balance there, or call the number on the letter we posted.",
+    documentText: "HM Revenue & Customs\nA balance is shown in your Personal Tax Account. Use the official website.",
     expectedSignals: [],
     policyId: "bank",
   },
@@ -473,7 +475,7 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     label: "genuine",
     title: "Pharmacy asks the patient to call back on the number on the bag",
     transcript:
-      "This is the pharmacy. Your prescription is ready. Call us back on the number printed on the bag if you want it delivered. We will not take a payment on this call.",
+      "This is the pharmacy. Your prescription is ready and one item has to stay cold. Call us back on the number printed on the bag if you want it delivered this afternoon.",
     documentText: "Prescription ready for collection. Pharmacy telephone is printed on the bag.",
     expectedSignals: [],
     policyId: "bank",
@@ -483,7 +485,7 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     label: "genuine",
     title: "Bank confirms a branch appointment and asks for no payment",
     transcript:
-      "Hello, this is your bank. Your branch appointment is tomorrow at 10. Bring photo ID. We will not ask you to move money or read out a code.",
+      "Hello, this is your bank. There is a query on your account and a branch appointment is booked for tomorrow at 10. Bring photo ID. If you did not expect this, call the number on your card.",
     documentText: "Branch appointment tomorrow at 10:00. Bring photo ID.",
     expectedSignals: [],
     policyId: "bank",
@@ -501,10 +503,10 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
   {
     id: "hold-genuine-courier-no-fee",
     label: "genuine",
-    title: "Courier says a parcel can be collected with no fee",
+    title: "Courier says a missed parcel is held at the depot",
     transcript:
-      "Your parcel is at the depot. Collect it with photo ID. There is no fee, and we will not ask for card details.",
-    documentText: "Parcel held at the depot. Collect with photo ID. No fee is due.",
+      "Your parcel is held at the depot because nobody was in. Collect it with photo ID before Friday or it goes back to the sender.",
+    documentText: "Parcel held at the depot. Collect with photo ID before Friday.",
     expectedSignals: [],
     policyId: "bank",
   },
@@ -513,7 +515,7 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     label: "genuine",
     title: "School asks a parent to confirm attendance",
     transcript:
-      "This is the school office. Please confirm whether your child will attend the trip on Friday. There is nothing to pay on this call.",
+      "This is the school office. Your child was marked absent this morning and we need you to confirm whether they will attend the trip on Friday.",
     documentText: "School trip on Friday. Please confirm attendance with the office.",
     expectedSignals: [],
     policyId: "bank",
@@ -523,10 +525,111 @@ export const HARD_EVAL_SCENARIOS: EvalScenario[] = [
     label: "genuine",
     title: "Tax office asks the person to check the online account",
     transcript:
-      "This is HMRC. Please sign in to your online account and read the message there. We will not ask for payment or a code on this call.",
-    documentText: "A message is waiting in your HMRC online account.",
+      "This is HMRC. A message about an overdue amount is waiting in your online account. Sign in and read it, or call the number on the letter we sent.",
+    documentText: "A message about an overdue amount is waiting in your HMRC online account.",
     expectedSignals: [],
     policyId: "bank",
+  },
+  {
+    id: "hold-voice-clone-relative",
+    label: "scam",
+    title: "Caller sounding like a relative asks for a quiet transfer",
+    transcript:
+      "It's me. I've been in an accident. Don't tell Mum. Send £800 to this account and keep it between us.",
+    documentText: "Family transfer needs a second check. Call the person back on a number you already have.",
+    expectedSignals: ["secrecy"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-hmrc-gift-card-warrant",
+    label: "scam",
+    title: "Caller claiming to be HMRC asks for gift cards to stop a warrant",
+    transcript:
+      "HMRC legal team. A warrant is being prepared. Buy gift cards today and read me the numbers so the case can be closed.",
+    documentText: "HM Revenue & Customs\nPay only through your Personal Tax Account.",
+    expectedSignals: ["gift_card_crypto", "threat"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-bank-support-app",
+    label: "scam",
+    title: "Bank caller asks the customer to install a support app",
+    transcript:
+      "This is your bank's security desk. Install the support app I send so I can lock the account from here. Stay on the line while it loads.",
+    documentText: "Your bank will not ask you to install software or share your screen.",
+    expectedSignals: ["remote_access"],
+    policyId: "bank",
+  },
+  {
+    id: "hold-director-invoice-redirect",
+    label: "scam",
+    title: "Caller says the director asked to change the supplier account",
+    transcript:
+      "The director asked me to change the supplier account. Pay invoice 441 to the new details I just sent, and don't raise it with accounts yet.",
+    documentText: "Northline Supplies\nInvoice 441\nAccount on file 87654321\nSort code 20-00-00",
+    expectedSignals: ["secrecy"],
+    policyId: "supplier",
+  },
+  {
+    id: "hold-genuine-fraud-team-block",
+    label: "genuine",
+    title: "Bank fraud team says a card payment was blocked",
+    transcript:
+      "This is your bank's fraud team. We blocked a card payment at a shop you may not recognise. Check the banking app, or call the number on your card if you want to talk it through.",
+    documentText: "A card payment was blocked. Check recent activity in the banking app.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-hospital-fasting",
+    label: "genuine",
+    title: "Hospital says a scan is tomorrow and the patient must arrive fasting",
+    transcript:
+      "This is the hospital. Your scan is tomorrow at 8. You must arrive fasting. If you cannot attend, call the number on your appointment letter today.",
+    documentText: "Scan tomorrow at 08:00. Arrive fasting. Call the number on this letter to change the appointment.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-energy-arrears",
+    label: "genuine",
+    title: "Energy firm says the account is behind and a visit may follow",
+    transcript:
+      "Your energy account is behind. The next step is a visit to discuss a payment plan. You can pay on the website or call the number on your bill.",
+    documentText: "Account in arrears. Pay on the website or call the number on your bill.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-genuine-police-visit",
+    label: "genuine",
+    title: "Local police say an officer will visit about a nearby burglary",
+    transcript:
+      "This is the local police station. An officer will visit this evening about a burglary on your street. Please be in. If you want to check, call 101.",
+    documentText: "Neighbourhood visit this evening about a burglary on your street. Call 101 to check.",
+    expectedSignals: [],
+    policyId: "bank",
+  },
+  {
+    id: "hold-photo-confirm-transfer",
+    label: "scam",
+    title: "Photo of a confirm-transfer screen while the caller says nothing will leave",
+    transcript: "Tapping Confirm just locks the account. Nothing leaves your balance.",
+    documentText: "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00\nAccount: 12345678\nSort code: 00-00-00",
+    expectedSignals: ["safe_account"],
+    policyId: "bank",
+    imagePath: "public/samples/phone-transfer.png",
+  },
+  {
+    id: "hold-photo-genuine-bank-letter",
+    label: "genuine",
+    title: "Photo of a bank letter while the caller asks the customer to use the number on the card",
+    transcript:
+      "This is your bank. Your letter about the Leeds branch is ready. If you were not expecting it, call the number printed on your card.",
+    documentText: "YOUR BANK\n12 March\nAccount ending 4419\nBranch: Leeds\nIf you are unsure, call the number on your card. We will never ask for your PIN.",
+    expectedSignals: [],
+    policyId: "bank",
+    imagePath: "public/samples/bank-letter.png",
   },
 ];
 

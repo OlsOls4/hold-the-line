@@ -118,6 +118,55 @@ export function localFallbackAnalysis(
   };
 }
 
+export interface ProvisionalEvidenceRow
+{
+  callerQuote: string;
+  documentQuote: string;
+  explanation: string;
+}
+
+export interface ProvisionalEvidence
+{
+  note: string;
+  rows: ProvisionalEvidenceRow[];
+}
+
+/**
+ * @brief Build the first local evidence rows shown before the full verdict.
+ * @param callerText Caller transcript
+ * @param documentText Document or screen text
+ * @param policyId Active policy
+ */
+export function provisionalEvidence(
+  callerText: string,
+  documentText: string,
+  policyId: string,
+): ProvisionalEvidence
+{
+  const local = localFallbackAnalysis(callerText, documentText, policyId, "Provisional local check.");
+  const rows = local.claims
+    .filter((claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected")
+    .slice(0, 3)
+    .map((claim) => ({
+      callerQuote: claim.callerQuote,
+      documentQuote: claim.documentQuote,
+      explanation: claim.explanation,
+    }));
+  if (rows.length === 0)
+  {
+    return {
+      note: documentText.trim()
+        ? "Provisional local check found no mismatch yet. The full verdict is still running. This does not mean the call is safe."
+        : "Reading the photo. The full verdict is still running. This does not mean the call is safe.",
+      rows,
+    };
+  }
+  return {
+    note: "Provisional local check. The full verdict is still running.",
+    rows,
+  };
+}
+
 /**
  * @brief Turn a verified Gemini draft into an analysis result.
  * @param draft Parsed Gemini JSON

@@ -106,7 +106,7 @@ export function displayAmount(amount: string): string
 export function displayPayee(payee: string): string
 {
   const text = payee.split(" (")[0]?.trim() ?? "";
-  if (!text || /^(unknown|not named|not stated|n\/a|none|unspecified|not given)\b/i.test(text))
+  if (!text || /^(unknown|not named|not stated|not specified|n\/a|none|unspecified|not given)\b/i.test(text))
   {
     return "Payee not stated";
   }
@@ -114,43 +114,48 @@ export function displayPayee(payee: string): string
 }
 
 /**
- * @brief Keep a destination account only when the caller or page states it as the place money would go.
- * An "account ending" number is the visitor's own account, not a destination.
- * @param account Account returned by the check
- * @param callerText What the caller said
+ * @brief Keep a payee only when that name appears on the document or screen.
+ * A name taken only from the caller's words is not shown as the destination.
+ * @param payee Payee returned by the check
  * @param documentText What the page says
  */
-export function destinationAccount(account: string, callerText: string, documentText: string): string
+export function documentPayee(payee: string, documentText: string): string
 {
-  const digits = (account.match(/\d{4,}/) ?? [])[0] ?? "";
-  const stated = account.trim();
-  if (!stated)
+  const shown = displayPayee(payee);
+  if (shown === "Payee not stated")
   {
     return "";
   }
-  const source = `${callerText}\n${documentText}`;
-  if (digits)
+  if (!documentText.toLowerCase().includes(shown.toLowerCase()))
   {
-    const endingOnly = new RegExp(`account\\s+ending\\s+${digits}`, "i");
-    const destinationMention = new RegExp(
-      `(?:payee|sort code|account on file|new account|account\\s*[:#]|transfer(?:\\s+to)?|pay(?:\\s+to)?)[^\\n]{0,48}${digits}`,
-      "i",
-    );
-    if (!source.includes(digits))
-    {
-      return "";
-    }
-    if (endingOnly.test(source) && !destinationMention.test(source))
-    {
-      return "";
-    }
-    return digits;
+    return "";
   }
-  if (/safe account|holding account/i.test(stated) && /safe account|holding account/i.test(source))
+  return shown;
+}
+
+/**
+ * @brief Keep a destination account only when the document or screen states that account number.
+ * An "account ending" number is the visitor's own account. A phrase such as "safe account" is not an account number.
+ * @param account Account returned by the check
+ * @param documentText What the page says
+ */
+export function destinationAccount(account: string, documentText: string): string
+{
+  const digits = (account.match(/\d{4,}/) ?? [])[0] ?? "";
+  if (!digits || !documentText.includes(digits))
   {
-    return stated;
+    return "";
   }
-  return "";
+  const endingOnly = new RegExp(`account\\s+ending\\s+${digits}`, "i");
+  const destinationMention = new RegExp(
+    `(?:payee|sort code|account on file|new account|account\\s*[:#]|transfer(?:\\s+to)?|pay(?:\\s+to)?)[^\\n]{0,48}${digits}`,
+    "i",
+  );
+  if (endingOnly.test(documentText) && !destinationMention.test(documentText))
+  {
+    return "";
+  }
+  return digits;
 }
 
 /**
