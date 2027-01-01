@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { runAnalysis } from "../server/analyse";
 import { setGeminiTestOverrides } from "../server/gemini";
+import { provisionalEvidence } from "../src/shared/analysis";
 
 describe("shared analysis pipeline", () =>
 {
@@ -9,6 +10,18 @@ describe("shared analysis pipeline", () =>
     setGeminiTestOverrides(null, null);
     delete process.env.LIVE_MODE_ENABLED;
     delete process.env.GEMINI_API_KEY;
+  });
+
+  it("builds provisional evidence rows before the full verdict", () =>
+  {
+    const evidence = provisionalEvidence(
+      "This won't send any money. Just tap the button.",
+      "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
+      "bank",
+    );
+    expect(evidence.note).toMatch(/Provisional local check/);
+    expect(evidence.rows.length).toBeGreaterThan(0);
+    expect(evidence.rows[0]?.documentQuote || evidence.rows[0]?.callerQuote).toBeTruthy();
   });
 
   it("labels the local fallback when live mode is off", async () =>
@@ -126,7 +139,7 @@ describe("shared analysis pipeline", () =>
     {
       setTimeout(resolve, 20);
     });
-    expect(earlyLines[0]).toMatch(/Checking\.\.\. early signs: safe account/);
+    expect(earlyLines[0]).toMatch(/Early signs: safe account/);
     if (gate.release)
     {
       gate.release();

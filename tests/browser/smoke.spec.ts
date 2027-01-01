@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("landing explains the check and offers one main action", async ({ page }) =>
+test("landing explains the check and offers two choices", async ({ page }) =>
 {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /asking you to move money/i })).toBeVisible();
@@ -164,12 +164,13 @@ test("evaluation reports the regex baseline miss", async ({ page }) =>
   await expect(page.locator("#eval-baseline-miss")).toContainText("hard-date-mismatch");
   await expect(page.locator("#eval-baseline-miss")).toContainText("hold-supplier-new-sort-code");
   await expect(page.locator("#eval-baseline-miss")).toContainText("hold-quiet-holding-account");
+  await expect(page.locator("#eval-baseline-miss")).toContainText("hold-voice-clone-relative");
   await expect(page.locator("#eval-baseline-miss")).toContainText("not tuned away");
-  await expect(page.locator("#eval-summary")).toContainText("52");
-  await expect(page.locator("#eval-summary")).toContainText("26");
+  await expect(page.locator("#eval-summary")).toContainText("62");
+  await expect(page.locator("#eval-summary")).toContainText("31");
   await expect(page.locator("#eval-summary")).toContainText("False alarms");
   await expect(page.locator("#eval-summary")).toContainText("Precision");
-  await expect(page.locator("#eval-baseline")).toContainText("52");
-  await expect(page.locator("#eval-baseline")).toContainText("17");
+  await expect(page.locator("#eval-baseline")).toContainText("62");
+  await expect(page.locator("#eval-baseline")).toContainText("21");
   await expect(page.locator("#eval-before")).toContainText("Precision");
 });

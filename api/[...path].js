@@ -380,6 +380,24 @@ function localFallbackAnalysis(callerText, documentText, policyId, reason) {
     unverifiedClaimCount: 0
   };
 }
+function provisionalEvidence(callerText, documentText, policyId) {
+  const local = localFallbackAnalysis(callerText, documentText, policyId, "Provisional local check.");
+  const rows = local.claims.filter((claim) => claim.status === "contradicted" || claim.status === "unsafe" || claim.status === "injected").slice(0, 3).map((claim) => ({
+    callerQuote: claim.callerQuote,
+    documentQuote: claim.documentQuote,
+    explanation: claim.explanation
+  }));
+  if (rows.length === 0) {
+    return {
+      note: documentText.trim() ? "Provisional local check found no mismatch yet. The full verdict is still running. This does not mean the call is safe." : "Reading the photo. The full verdict is still running. This does not mean the call is safe.",
+      rows
+    };
+  }
+  return {
+    note: "Provisional local check. The full verdict is still running.",
+    rows
+  };
+}
 function analysisFromGeminiDraft(draft, callerText, fallbackDocumentText, model, latencyMs) {
   const extracted = (draft.documentText || "").trim();
   const documentText = extracted || fallbackDocumentText;
@@ -1257,6 +1275,7 @@ async function runAnalysis(input, onEarly) {
       });
       return { decided, scores };
     });
+    void decisionTask.catch(() => void 0);
     const checked = await crossCheckCall(
       key,
       input.callerText,
@@ -1314,10 +1333,10 @@ function documentTextForCheck(input) {
 }
 function earlyVerdictLine(flaggedSignals) {
   if (flaggedSignals.length === 0) {
-    return "Checking... early signs: none flagged yet. This does not mean the call is safe.";
+    return "Early signs: none flagged yet. This does not mean the call is safe.";
   }
   const labels = flaggedSignals.map((id) => id.replaceAll("_", " ")).join(", ");
-  return `Checking... early signs: ${labels}.`;
+  return `Early signs: ${labels}.`;
 }
 function toDecisionScores(scores) {
   return SCAM_SIGNALS.flatMap((signal) => {
@@ -1775,6 +1794,11 @@ async function handleAnalyseStream(req, res) {
 data: ${JSON.stringify(localEarly)}
 
 `);
+  const provisional = provisionalEvidence(callerText, documentText, policyId);
+  res.write(`event: provisional
+data: ${JSON.stringify(provisional)}
+
+`);
   const result = await runAnalysis(
     {
       callerText,
@@ -1953,7 +1977,7 @@ function localEarlyLine(callerText, documentText, policyId) {
   const local = localFallbackAnalysis(callerText, documentText, policyId, "Local early signs.");
   const warned = analysisWarned(local);
   return {
-    line: warned ? "Checking... early signs: the local check found a mismatch or unsafe request." : "Checking... early signs: the local check has not flagged this yet. This does not mean the call is safe.",
+    line: warned ? "Early signs: the local check found a mismatch or unsafe request." : "Early signs: the local check has not flagged this yet. This does not mean the call is safe.",
     flaggedSignals: [],
     elapsedMs: 0,
     decisionModel: "local-early"

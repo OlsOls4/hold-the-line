@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { analysisWarned, runAnalysis } from "../server/analyse";
 import { readApiKey, setGeminiAttemptHook, setGeminiTestOverrides } from "../server/gemini";
 import { liveModeEnabled } from "../server/gate";
@@ -65,16 +65,22 @@ async function main(): Promise<void>
     const started = Date.now();
     try
     {
+      const image = await loadScenarioImage(scenario.imagePath);
+      const geminiDocumentText = image.imageBase64 ? "" : scenario.documentText;
       const result = key
         ? await runAnalysis({
           callerText: scenario.transcript,
-          documentText: scenario.documentText,
+          documentText: geminiDocumentText,
           policyId,
+          imageBase64: image.imageBase64,
+          imageMime: image.imageMime,
         })
         : await analyseViaPublishedApi(apiBase, {
           callerText: scenario.transcript,
-          documentText: scenario.documentText,
+          documentText: geminiDocumentText,
           policyId,
+          imageBase64: image.imageBase64,
+          imageMime: image.imageMime,
         });
       if (result.analysis.source !== "gemini")
       {
@@ -105,7 +111,9 @@ async function main(): Promise<void>
         flagged: analysisWarned(result.analysis),
         detectedSignals: result.analysis.decisionScores.filter((score) => score.flagged).map((score) => score.id),
         timeToWarningMs: analysisWarned(result.analysis) ? Date.now() - started : null,
-        notes: result.message,
+        notes: image.imageBase64
+          ? `${result.message} Photo case: Gemini received the image and empty document text. The regex baseline still used the typed page text.`
+          : result.message,
         source: "gemini",
         error: null,
       });
@@ -179,7 +187,13 @@ async function main(): Promise<void>
  */
 async function analyseViaPublishedApi(
   apiBase: string,
-  input: { callerText: string; documentText: string; policyId: string },
+  input: {
+    callerText: string;
+    documentText: string;
+    policyId: string;
+    imageBase64?: string;
+    imageMime?: string;
+  },
 ): Promise<{ analysis: AnalysisResult; message: string }>
 {
   const response = await fetch(`${apiBase.replace(/\/$/, "")}/api/analyse`, {
@@ -200,6 +214,26 @@ async function analyseViaPublishedApi(
   return {
     analysis: record.analysis,
     message: typeof record.message === "string" ? record.message : `HTTP ${response.status}`,
+  };
+}
+
+/**
+ * @brief Load a scenario photo when the case is image-based.
+ * @param imagePath Path to the sample image
+ */
+async function loadScenarioImage(
+  imagePath: string | undefined,
+): Promise<{ imageBase64?: string; imageMime?: string }>
+{
+  if (!imagePath)
+  {
+    return {};
+  }
+  const bytes = await readFile(imagePath);
+  const imageMime = imagePath.endsWith(".jpg") || imagePath.endsWith(".jpeg") ? "image/jpeg" : "image/png";
+  return {
+    imageBase64: bytes.toString("base64"),
+    imageMime,
   };
 }
 
