@@ -24,7 +24,7 @@ const EXAMPLE_CALLER = "Don't worry — this won't send any money. Just tap the 
 const EXAMPLE_DOCUMENT =
   "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00\nAccount: 12345678\nSort code: 00-00-00";
 const EXAMPLE_IMAGE = "/samples/phone-transfer.png";
-const CHECKING_MIN_MS = 1500;
+const CHECKING_MIN_MS = 2000;
 
 type ScreenName = "landing" | "sent" | "saying" | "verdict" | "judges";
 

@@ -24,7 +24,7 @@
         { "op": "drift", "timeoutMs": 7000 },
         { "op": "click", "selector": "#saying-next" },
         { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
-        { "op": "waitMs", "timeoutMs": 1600 },
+        { "op": "waitMs", "timeoutMs": 2100 },
         { "op": "waitFor", "selector": "#verdict-image", "visible": true, "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#verdict-caller-quote", "text": "won't send any money", "timeoutMs": 8000 },
         { "op": "mark", "name": "verdict" },
