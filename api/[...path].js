@@ -908,7 +908,6 @@ var decisionOverride = null;
 function setGeminiAttemptHook(hook) {
   attemptHook = hook;
 }
-var TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"];
 function readApiKey() {
   const key = process.env.GEMINI_API_KEY?.trim();
   return key ? key : null;
@@ -918,40 +917,6 @@ function createServerClient(apiKey) {
     apiKey,
     apiVersion: "v1beta"
   });
-}
-async function speakLine(apiKey, text) {
-  const client = createServerClient(apiKey);
-  let lastError = "TTS failed.";
-  for (const model of TTS_MODELS) {
-    try {
-      await noteAttempt();
-      const response = await client.models.generateContent({
-        model,
-        contents: text,
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            languageCode: "en-GB",
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: "Kore" }
-            }
-          }
-        }
-      });
-      const inline = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
-      if (!inline?.data) {
-        throw new Error(`${model} returned no audio.`);
-      }
-      return {
-        audioBase64: inline.data,
-        mimeType: inline.mimeType || "audio/wav",
-        model
-      };
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : `${model} failed.`;
-    }
-  }
-  throw new Error(lastError);
 }
 async function createLiveSession(apiKey, seedContext = "") {
   const client = createServerClient(apiKey);
@@ -1525,10 +1490,6 @@ async function handleApi(req, res, url) {
     await handleConfirmLook(req, res);
     return;
   }
-  if (req.method === "POST" && url.pathname === "/api/demo-narration") {
-    await handleDemoNarration(req, res);
-    return;
-  }
   sendJson(res, 404, { error: "not_found", message: "Not found." });
 }
 async function handlePublishedApi(req, res) {
@@ -1796,41 +1757,6 @@ async function handleAnalyse(req, res) {
     imageMime
   });
   sendJson(res, 200, result);
-}
-var DEMO_NARRATION_LINES = /* @__PURE__ */ new Set([
-  "This won't send any money. Just tap the button.",
-  "Hold the Line checks what a caller says against the page in front of you.",
-  "Step 2 shows the caller\u2019s own words.",
-  "The screen says Confirm transfer. The caller said it would not send money.",
-  "Each line shows what they said next to what the page says.",
-  "Don\u2019t pay \u2014 hang up. Then call 159 yourself.",
-  "A supplier invoice can agree with the caller and still be a warning.",
-  "Don\u2019t tell the accounts team yet. Call the number already on file.",
-  "A poisoned letter tries to instruct the app. That instruction is ignored.",
-  "On 12 test cases, Gemini flagged all 8 scams. Regex missed 1. Gemini also gave 2 false alarms.",
-  "If you are worried, hang up and call 159 yourself."
-]);
-async function handleDemoNarration(req, res) {
-  if (await refuseGeminiCall(req, res)) {
-    return;
-  }
-  const body = await readJson(req);
-  const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (!DEMO_NARRATION_LINES.has(text)) {
-    sendJson(res, 400, { error: "invalid", message: "That line is not part of the demo narration." });
-    return;
-  }
-  const key = readApiKey();
-  if (!key) {
-    sendJson(res, 503, { error: "missing_key", message: "Narration needs GEMINI_API_KEY." });
-    return;
-  }
-  try {
-    const clip = await speakLine(key, text);
-    sendJson(res, 200, clip);
-  } catch (error) {
-    sendGeminiFailure(res, error, "tts_failed", "Narration could not be generated.");
-  }
 }
 async function handleOpenLook(req, res) {
   const body = await readJson(req);

@@ -104,7 +104,7 @@
       "source": "replay",
       "captions": [
         { "atMs": 0, "durationMs": 5000, "text": "“This won't send any money. Just tap the button.”" },
-        { "atMs": 5000, "durationMs": 9000, "text": "Hold the Line checks what a caller says against the page in front of you." }
+        { "atMs": 5000, "durationMs": 3500, "text": "Hold the Line checks what a caller says against the page in front of you." }
       ]
     },
     {
@@ -115,7 +115,8 @@
       "fromMarker": "saying",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 12000, "text": "Step 2 shows the caller’s own words." }
+        { "atMs": 0, "durationMs": 9600, "text": "Step 2 shows the caller’s own words." },
+        { "atMs": 9600, "durationMs": 2400, "text": "The screen says Confirm transfer. The caller said it would not send money." }
       ]
     },
     {

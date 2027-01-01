@@ -28,10 +28,15 @@ export interface NarrationResult
 export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
 {
   const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key)
+  {
+    throw new Error("Narration needs GEMINI_API_KEY.");
+  }
   await mkdir(join(WORK, "narration"), { recursive: true });
-  const client = key ? new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" }) : null;
+  const client = new GoogleGenAI({ apiKey: key, apiVersion: "v1beta" });
   const clips: NarrationClip[] = [];
   let modelUsed = "";
+  let previousSpoken = "";
   let cursor = 0;
   let index = 0;
   for (const scene of shot.scenes)
@@ -39,12 +44,15 @@ export async function narrateDemo(shot: ShotList): Promise<NarrationResult>
     for (const caption of scene.captions)
     {
       const text = spokenLine(caption.text);
+      if (text === previousSpoken)
+      {
+        continue;
+      }
       const path = join(WORK, "narration", `line-${String(index).padStart(2, "0")}.wav`);
-      const spoken = client
-        ? await speakLine(client, text, path)
-        : await speakLineRemote(shot.baseUrl, text, path);
+      const spoken = await speakLine(client, text, path);
       modelUsed = spoken.model;
       clips.push({ startMs: cursor + caption.atMs, path, text });
+      previousSpoken = text;
       index += 1;
     }
     cursor += scene.durationMs;
@@ -117,37 +125,6 @@ async function speakLine(
     }
   }
   throw new Error(lastError);
-}
-
-/**
- * @brief Ask the published app to speak one allow-listed demo line.
- * @param baseUrl App origin
- * @param text Spoken line
- * @param path Output WAV path
- */
-async function speakLineRemote(baseUrl: string, text: string, path: string): Promise<{ model: string }>
-{
-  const response = await fetch(new URL("/api/demo-narration", baseUrl), {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
-  const body = (await response.json()) as { audioBase64?: string; mimeType?: string; model?: string; message?: string };
-  if (!response.ok || !body.audioBase64 || !body.model)
-  {
-    throw new Error(body.message || "Remote narration failed.");
-  }
-  const bytes = Buffer.from(body.audioBase64, "base64");
-  const mime = body.mimeType || "";
-  if (mime.includes("wav") || bytes.subarray(0, 4).toString() === "RIFF")
-  {
-    await writeFile(path, bytes);
-  }
-  else
-  {
-    await writeFile(path, wrapPcm(bytes, 24000));
-  }
-  return { model: body.model };
 }
 
 /**
