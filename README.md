@@ -78,7 +78,7 @@ Regex rules remain as a labelled offline fallback and as the evaluation baseline
 - `public/fixtures/replay-demo.json` and `replay-supplier.json` are **placeholders**, labelled as such. They show real document images, not HTML props.
 - `npm run record` writes `recorded-bank.json` and `recorded-supplier.json` only when `GEMINI_API_KEY` is set. The UI loads those files when they exist and badges them `recorded Gemini run, <date>`.
 - `npm run eval:local` measures the regex baseline on the held-out synthetic set. The current measured run on 52 scenarios is TP 17, FN 9, FA 0, TN 26; precision 1.000, recall 0.654. The misses are `hard-date-mismatch`, `hold-tech-support-remote`, `hold-police-safe-account`, `hold-supplier-new-sort-code`, `hold-quiet-holding-account`, `hold-quiet-read-code`, `hold-quiet-screen-share`, `hold-quiet-invoice-redirect` and `hold-quiet-secret-rent`. They are reported, not tuned away.
-- `npm run eval` writes Gemini results only when a key is set. Failed calls are marked `partial` or `failed`, never `measured`.
+- `npm run eval` writes Gemini results only when a key is set. Failed calls are marked `partial` or `failed`, never `measured`. The held-out re-run on 52 scenarios, measured 1 January 2027, is TP 26, FN 0, FA 0, TN 26; precision 1.000, recall 1.000.
 
 ## Gemini write-up
 

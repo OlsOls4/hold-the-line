@@ -24,5 +24,23 @@
       "early 0.493s final 7.027s model local-early"
     ]
   },
-  "laterLiveRuns": []
+  "laterLiveRuns": {
+    "route": "/api/analyse-stream",
+    "measuredAt": "2027-01-01T14:14:26.686Z",
+    "callerText": "Don't worry — this won't send any money. Just tap the button.",
+    "documentText": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00",
+    "earlySeconds": [0.543, 0.445, 0.455, 0.531, 1.66, 0.467],
+    "finalSeconds": [15.942, 6.479, 8.108, 7.408, 8.353, 5.651],
+    "medianEarlySeconds": 0.499,
+    "medianFinalSeconds": 7.758,
+    "medianMethod": "For six runs, the median is the average of the two middle values after sorting.",
+    "runs": [
+      { "run": 1, "earlySeconds": 0.543, "finalSeconds": 15.942, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
+      { "run": 2, "earlySeconds": 0.445, "finalSeconds": 6.479, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
+      { "run": 3, "earlySeconds": 0.455, "finalSeconds": 8.108, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
+      { "run": 4, "earlySeconds": 0.531, "finalSeconds": 7.408, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
+      { "run": 5, "earlySeconds": 1.66, "finalSeconds": 8.353, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true },
+      { "run": 6, "earlySeconds": 0.467, "finalSeconds": 5.651, "source": "gemini", "model": "gemini-helium", "decisionModel": "gemini-decision-2", "warning": true }
+    ]
+  }
 }

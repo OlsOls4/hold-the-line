@@ -5,7 +5,7 @@
   "baseUrl": "https://hold-the-line-2c88.apps.grok.bot",
   "output": "public/demo/hold-the-line-demo.mp4",
   "targetMinSeconds": 100,
-  "targetMaxSeconds": 115,
+  "targetMaxSeconds": 120,
   "sessions": [
     {
       "id": "bank",
@@ -83,11 +83,30 @@
       ]
     },
     {
+      "id": "early",
+      "actions": [
+        { "op": "goto", "path": "/" },
+        { "op": "click", "selector": "#check-own" },
+        { "op": "waitFor", "selector": "#own-document", "visible": true, "timeoutMs": 10000 },
+        { "op": "fill", "selector": "#own-document", "value": "Confirm transfer\nPayee: Safe Holdings\nAmount: £2,400.00" },
+        { "op": "click", "selector": "#sent-next" },
+        { "op": "waitFor", "selector": "#own-caller", "visible": true, "timeoutMs": 8000 },
+        { "op": "fill", "selector": "#own-caller", "value": "Don't worry — this won't send any money. Just tap the button." },
+        { "op": "click", "selector": "#saying-next" },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
+        { "op": "waitFor", "selector": "#early-line", "visible": true, "timeoutMs": 8000 },
+        { "op": "mark", "name": "early" },
+        { "op": "drift", "timeoutMs": 4000 },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
+        { "op": "drift", "timeoutMs": 4000 }
+      ]
+    },
+    {
       "id": "eval",
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#eval-table-body tr", "visible": true, "timeoutMs": 10000 },
+        { "op": "waitFor", "selector": "#eval-summary", "text": "52", "timeoutMs": 10000 },
         { "op": "scroll", "selector": "#eval-heading" },
         { "op": "mark", "name": "eval" },
         { "op": "drift", "timeoutMs": 13000 }
@@ -167,6 +186,17 @@
       ]
     },
     {
+      "id": "early",
+      "kind": "clip",
+      "durationMs": 8000,
+      "session": "early",
+      "fromMarker": "early",
+      "source": "challenge",
+      "captions": [
+        { "atMs": 0, "durationMs": 8000, "text": "An early line appears under the checking headline while the full check runs." }
+      ]
+    },
+    {
       "id": "eval",
       "kind": "clip",
       "durationMs": 12000,
@@ -174,7 +204,7 @@
       "fromMarker": "eval",
       "source": "eval",
       "captions": [
-        { "atMs": 0, "durationMs": 12000, "text": "On 40 test cases, Gemini flagged all 20 scams and gave 0 false alarms. Regex missed 2." }
+        { "atMs": 0, "durationMs": 12000, "text": "On 52 test cases, Gemini flagged all 26 scams and gave 0 false alarms. Regex missed 9." }
       ]
     },
     {
