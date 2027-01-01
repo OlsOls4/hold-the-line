@@ -184,11 +184,11 @@
       "session": "live",
       "fromMarker": "live",
       "holdMarker": "evidence",
-      "holdMs": 2800,
+      "holdMs": 2400,
       "source": "challenge",
       "captions": [
-        { "atMs": 0, "durationMs": 11000, "text": "One live check. The elapsed seconds stay on screen until the full verdict arrives." },
-        { "atMs": 11000, "durationMs": 11000, "text": "Gemini’s own evidence rows appear before the full verdict. The page keeps its line breaks." }
+        { "atMs": 0, "durationMs": 5600, "text": "One live check. The elapsed seconds stay on screen until the full verdict arrives." },
+        { "atMs": 5600, "durationMs": 19400, "text": "Gemini’s own evidence rows appear before the full verdict. The page keeps its line breaks." }
       ]
     },
     {
