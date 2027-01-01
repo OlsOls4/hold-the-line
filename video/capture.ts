@@ -44,6 +44,7 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
   });
   const page = await context.newPage();
   await installDemoCursor(page);
+  await installDemoScrollPad(page);
   const started = Date.now();
   const markers: CaptureMarker[] = [];
   try
@@ -87,6 +88,7 @@ async function runAction(
   {
     await page.goto(new URL(action.path || "/", baseUrl).toString(), { waitUntil: "networkidle" });
     await installDemoCursor(page);
+    await installDemoScrollPad(page);
     return;
   }
   if (action.op === "click")
@@ -223,11 +225,11 @@ async function installDemoCursor(page: Page): Promise<void>
       "position:fixed",
       "left:0",
       "top:0",
-      "width:18px",
-      "height:18px",
-      "border:2px solid #1c1915",
+      "width:28px",
+      "height:28px",
+      "border:3px solid #1c1915",
       "border-radius:50%",
-      "background:rgba(243,239,230,0.85)",
+      "background:rgba(224,161,74,0.95)",
       "pointer-events:none",
       "z-index:2147483647",
       "transform:translate(-50%,-50%)",
@@ -239,6 +241,26 @@ async function installDemoCursor(page: Page): Promise<void>
       cursor.style.left = `${event.clientX}px`;
       cursor.style.top = `${event.clientY}px`;
     });
+  });
+}
+
+/**
+ * @brief Add capture-only page length so a section heading can sit at the top of the frame.
+ * @param page Playwright page
+ */
+async function installDemoScrollPad(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    if (document.getElementById("demo-scroll-pad"))
+    {
+      return;
+    }
+    const pad = document.createElement("div");
+    pad.id = "demo-scroll-pad";
+    pad.setAttribute("aria-hidden", "true");
+    pad.style.height = "90vh";
+    document.body.appendChild(pad);
   });
 }
 
@@ -264,11 +286,20 @@ async function moveToLocator(page: Page, locator: ReturnType<Page["locator"]>): 
  */
 async function smoothScrollTo(page: Page, selector: string): Promise<void>
 {
-  const target = await page.locator(selector).evaluate((element) =>
+  const target = await page.locator(selector).evaluate((element, sel) =>
   {
-    const rect = element.getBoundingClientRect();
-    return Math.max(0, window.scrollY + rect.top - 16);
-  });
+    const headingTop = element.getBoundingClientRect().top;
+    let top = headingTop;
+    if (sel === "#last-look-heading")
+    {
+      const mismatches = document.querySelector("#verdict-mismatches");
+      if (mismatches)
+      {
+        top = Math.min(top, mismatches.getBoundingClientRect().top);
+      }
+    }
+    return Math.max(0, window.scrollY + top - 24);
+  }, selector);
   const start = await page.evaluate(() => window.scrollY);
   const steps = 16;
   for (let index = 1; index <= steps; index += 1)
@@ -277,6 +308,28 @@ async function smoothScrollTo(page: Page, selector: string): Promise<void>
     await page.evaluate((next) => window.scrollTo(0, next), y);
     await page.waitForTimeout(45);
   }
+  await uncutTopRow(page);
+}
+
+/**
+ * @brief If a mismatch row is cut at the top of the frame, scroll so the row starts fully.
+ * @param page Playwright page
+ */
+async function uncutTopRow(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    const rows = [...document.querySelectorAll("#verdict-headline, #eval-heading, #verdict-mismatches li, #eval-table tr")];
+    for (const row of rows)
+    {
+      const rect = row.getBoundingClientRect();
+      if (rect.top < 20 && rect.bottom > 20)
+      {
+        window.scrollBy(0, rect.top - 24);
+        break;
+      }
+    }
+  });
 }
 
 /**
@@ -290,10 +343,10 @@ async function driftPointer(page: Page, durationMs: number): Promise<void>
   let step = 0;
   while (Date.now() - started < durationMs)
   {
-    const x = 420 + Math.round(Math.sin(step / 6) * 180);
-    const y = 280 + Math.round(Math.cos(step / 7) * 90);
-    await page.mouse.move(x, y, { steps: 4 });
+    const x = 520 + Math.round(Math.sin(step / 4) * 360);
+    const y = 320 + Math.round(Math.cos(step / 5) * 180);
+    await page.mouse.move(x, y, { steps: 6 });
     step += 1;
-    await page.waitForTimeout(180);
+    await page.waitForTimeout(140);
   }
 }
