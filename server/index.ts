@@ -26,7 +26,6 @@ import {
   readApiKey,
   scoreSignalsDetailed,
   setGeminiAttemptHook,
-  speakDemoLine,
 } from "./gemini";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -151,12 +150,6 @@ export async function handleApi(
   if (req.method === "POST" && url.pathname === "/api/analyse-stream")
   {
     await handleAnalyseStream(req, res);
-    return;
-  }
-
-  if (req.method === "POST" && url.pathname === "/api/narrate")
-  {
-    await handleNarrate(req, res);
     return;
   }
 
@@ -659,48 +652,6 @@ async function handleConfirmLook(req: IncomingMessage, res: ServerResponse): Pro
   };
   const result = await confirmPaymentLook(action);
   sendJson(res, result.ok ? 200 : 409, result);
-}
-
-/**
- * @brief Speak one short demo line. This route is only for rebuilding the demo narration.
- * @param req Incoming request
- * @param res Outgoing response
- */
-async function handleNarrate(req: IncomingMessage, res: ServerResponse): Promise<void>
-{
-  const key = readApiKey();
-  if (!liveModeEnabled() || !key)
-  {
-    sendJson(res, 503, { error: "missing_key", message: "Narration needs the saved Gemini key." });
-    return;
-  }
-  const body = await readJson(req);
-  const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (!text || text.length > 240)
-  {
-    sendJson(res, 400, { error: "invalid", message: "Narration text must be between 1 and 240 characters." });
-    return;
-  }
-  const ip = clientIp(req);
-  if (!takeRateSlot(ip))
-  {
-    sendJson(res, 429, { error: "rate_limited", message: "Too many requests from this network." });
-    return;
-  }
-  if (!(await takeBudgetSlots(1)))
-  {
-    sendJson(res, 429, { error: "quota", message: "Today's call budget is used up." });
-    return;
-  }
-  try
-  {
-    const spoken = await speakDemoLine(key, text);
-    sendJson(res, 200, spoken);
-  }
-  catch (error)
-  {
-    sendGeminiFailure(res, error, "narrate_failed", "Could not speak that line.");
-  }
 }
 
 /**

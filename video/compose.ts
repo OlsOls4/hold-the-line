@@ -348,7 +348,7 @@ function sourceLabelFor(scene: ShotScene, copy: ResolvedCopy): string
   }
   if (scene.source === "eval")
   {
-    return "Synthetic evaluation · not real calls";
+    return "Held-out evaluation · not real calls";
   }
   return copy.challengeSource;
 }

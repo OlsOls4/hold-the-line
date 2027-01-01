@@ -80,6 +80,7 @@
     {
       "id": "live",
       "enlargeDocument": true,
+      "compactLayout": true,
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#check-own" },
@@ -91,10 +92,13 @@
         { "op": "click", "selector": "#saying-next" },
         { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
         { "op": "waitFor", "selector": "#elapsed-line", "visible": true, "timeoutMs": 8000 },
+        { "op": "waitFor", "selector": "#provisional-note", "visible": true, "timeoutMs": 8000 },
+        { "op": "waitFor", "selector": "#verdict-mismatches li", "visible": true, "timeoutMs": 8000 },
         { "op": "mark", "name": "live" },
         { "op": "waitFor", "selector": "#provisional-note", "text": "Gemini evidence", "timeoutMs": 30000 },
         { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
         { "op": "waitFor", "selector": "#verdict-page-text", "text": "Payee: Safe Holdings", "timeoutMs": 8000 },
+        { "op": "waitMs", "timeoutMs": 700 },
         { "op": "mark", "name": "arrived" },
         { "op": "drift", "timeoutMs": 8000 }
       ]
@@ -106,11 +110,9 @@
         { "op": "click", "selector": "#open-judges" },
         { "op": "waitFor", "selector": "#eval-summary", "text": "62", "timeoutMs": 10000 },
         { "op": "waitFor", "selector": "#eval-external-summary", "text": "8", "timeoutMs": 10000 },
-        { "op": "scroll", "selector": "#eval-heading" },
+        { "op": "scroll", "selector": "#eval-external-table" },
         { "op": "mark", "name": "eval" },
-        { "op": "drift", "timeoutMs": 8000 },
-        { "op": "scroll", "selector": "#eval-external-summary" },
-        { "op": "drift", "timeoutMs": 6000 }
+        { "op": "drift", "timeoutMs": 13000 }
       ]
     }
   ],
