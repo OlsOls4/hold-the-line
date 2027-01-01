@@ -212,7 +212,7 @@ describe("HTTP analysis routes", () =>
     expect(status.status).toBe(200);
     expect(body.liveModeEnabled).toBe(true);
     expect(body.liveAvailable).toBe(true);
-    expect(body.remainingBudget).toBe(900);
+    expect(body.remainingBudget).toBe(expectedPublishedBudget());
   });
 
   it("loads the bundled published API with plain Node", async () =>
@@ -250,3 +250,17 @@ describe("HTTP analysis routes", () =>
     server = await startHoldServer(port);
   }
 });
+
+/**
+ * @brief Published cap for the current Pacific day, including the 1 January 2027 restore.
+ */
+function expectedPublishedBudget(): number
+{
+  const dayKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  return dayKey === "2027-01-01" ? 1200 : 300;
+}

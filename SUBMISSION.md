@@ -22,7 +22,7 @@ Problem. Scam calls get someone to trust a story from a bank, a supplier, or a p
 
 Who it helps. People taking a worrying call, including older adults and relatives who help them, and bookkeepers asked to pay a supplier's new account. Examples are fictional.
 
-How it works. The first screen asks whether someone on the phone is asking the person to move money. The three steps are what they sent, what they are saying, and the verdict. The verdict shows the mismatched lines, one question to ask back, and the safe action: hang up, then call the bank on 159. The app never says a call is safe. A payment mock-up can be stopped with Don't pay, hang up. The app does not move money. A live check shows elapsed seconds, then local rows, then Gemini's own evidence rows, then the full verdict.
+How it works. The first screen asks whether someone on the phone is asking the person to move money. The three steps are what they sent, what they are saying, and the verdict. The verdict shows the mismatched lines, one question to ask back, and the safe action: hang up, then call the bank on 159. The app never says a call is safe. A payment mock-up can be stopped with Don't pay, hang up. The app does not move money. A live check shows elapsed seconds, then local rows. On most typed checks, Gemini's own evidence rows arrive before the full verdict. On photo checks they arrive with the verdict. They do not appear when the labelled built-in-rules fallback answers.
 
 When live mode is on, the server asks Gemini for a structured cross-check and calibrated yes/no scores, and drops any quote that is not present verbatim. If Gemini is off or fails, the same screen shows a labelled local fallback.
 
@@ -71,9 +71,9 @@ Watch: https://youtu.be/YuaGhV2XJzI
 
 ## Demo video
 
-The demo is `public/demo/hold-the-line-demo.mp4`. It is 90 seconds, recorded against the published app. A calm British narration from `gemini-3.8-flash-tts` is mixed over a quiet music bed, and the captions stay on screen. It opens on the enlarged phone screen and the caller’s line against Confirm transfer, then the marked verdict, the supplier example, one live Gemini poisoned-letter check, one live own-check with the elapsed seconds on screen until the full verdict, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes. The evaluation caption reports both measured sets: on 62 synthetic cases Gemini flagged all 31 scams, and on 8 public-source cases it flagged all 4. Regex missed 2 of those public-source cases.
+The demo is `public/demo/hold-the-line-demo.mp4`. It is 93 seconds, recorded against the published app. A calm British narration from `gemini-3.8-flash-tts` is mixed over a quiet music bed, and the captions stay on screen. It opens on the phone screen and the caller’s line against Confirm transfer, with the header and the If you tapped Confirm heading fully in frame, then the marked verdict, the supplier example, one live Gemini poisoned-letter check, one live own-check that holds Gemini’s evidence rows on screen before the full verdict, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes. The evaluation caption reports both measured sets: on 62 synthetic cases Gemini flagged all 31 scams, and on 8 public-source cases it flagged all 4. Regex missed 2 of those public-source cases.
 
-Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc7/hold-the-line-demo.mp4
+Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc8/hold-the-line-demo.mp4
 
 ## Team members
 

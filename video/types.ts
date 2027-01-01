@@ -25,6 +25,7 @@ export interface ShotSession
   baseUrl?: string;
   enlargeDocument?: boolean;
   compactLayout?: boolean;
+  bankFrame?: boolean;
   actions: ShotAction[];
 }
 
@@ -49,6 +50,8 @@ export interface ShotScene
   durationMs: number;
   session?: string;
   fromMarker?: string;
+  holdMarker?: string;
+  holdMs?: number;
   source: SourceKind;
   title?: string;
   subtitle?: string;

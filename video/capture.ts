@@ -59,6 +59,10 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
   {
     await compactDemoLayout(page);
   }
+  if (session.bankFrame)
+  {
+    await frameBankVerdict(page);
+  }
   const started = Date.now();
   const markers: CaptureMarker[] = [];
   const baseUrl = session.baseUrl || shot.baseUrl;
@@ -75,6 +79,10 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
       if (session.compactLayout)
       {
         await compactDemoLayout(page);
+      }
+      if (session.bankFrame)
+      {
+        await frameBankVerdict(page);
       }
     }
   }
@@ -357,6 +365,41 @@ async function compactDemoLayout(page: Page): Promise<void>
       {
         paragraph.setAttribute("hidden", "true");
       }
+    }
+  });
+}
+
+/**
+ * @brief Keep the bank header and the Confirm heading in frame, with a larger phone.
+ * @param page Playwright page
+ */
+async function frameBankVerdict(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    if (!document.getElementById("demo-bank-frame"))
+    {
+      const style = document.createElement("style");
+      style.id = "demo-bank-frame";
+      style.textContent = [
+        ".mast { padding-top: 0.45rem !important; padding-bottom: 0.2rem !important; }",
+        ".screen { padding-top: 0.55rem !important; padding-bottom: 0.4rem !important; }",
+        "h1 { margin-bottom: 0.25rem !important; font-size: 2.35rem !important; }",
+        ".lede { margin-bottom: 0.45rem !important; }",
+        ".elapsed-line { margin-bottom: 0.25rem !important; }",
+        ".warning { margin: 0.35rem 0 !important; padding: 0.35rem 0 !important; }",
+        ".verdict-evidence { margin-top: 0.35rem !important; }",
+        ".verdict-lower { margin-top: 0.45rem !important; }",
+        "#last-look-heading { margin-top: 0.2rem !important; }",
+      ].join("\n");
+      document.head.appendChild(style);
+    }
+    const image = document.getElementById("verdict-image");
+    if (image)
+    {
+      image.style.minWidth = "26rem";
+      image.style.width = "26rem";
+      image.style.maxHeight = "30rem";
     }
   });
 }

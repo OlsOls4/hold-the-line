@@ -52,7 +52,7 @@ var MAX_DOCUMENT_CHARS = 12e3;
 var MAX_IMAGE_BYTES = 18e5;
 var LIVE_TOKEN_TTL_MS = 30 * 60 * 1e3;
 var LIVE_SESSION_MAX_MS = 8 * 60 * 1e3;
-var SESSION_RATE_LIMIT = 200;
+var SESSION_RATE_LIMIT = 30;
 var SESSION_RATE_WINDOW_MS = 60 * 60 * 1e3;
 
 // src/shared/injection.ts
@@ -847,8 +847,10 @@ function pacificDayKey() {
 }
 
 // server/gate.ts
-var PUBLISHED_DAILY_BUDGET = 900;
+var PUBLISHED_DAILY_BUDGET = 300;
 var LOCAL_DAILY_BUDGET = 20;
+var PUBLISHED_RESTORE_DAY = "2027-01-01";
+var PUBLISHED_USED_BEFORE_RESTORE = 900;
 function liveModeEnabled() {
   const value = process.env.LIVE_MODE_ENABLED?.trim().toLowerCase();
   if (value === "1" || value === "true" || value === "yes") {
@@ -862,11 +864,11 @@ function liveModeEnabled() {
 function dailyBudget() {
   const raw = process.env.LIVE_DAILY_BUDGET;
   if (raw === void 0 || raw.trim() === "") {
-    return publishedHost2() ? PUBLISHED_DAILY_BUDGET : LOCAL_DAILY_BUDGET;
+    return publishedHost2() ? publishedDailyBudget() : LOCAL_DAILY_BUDGET;
   }
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 0) {
-    return publishedHost2() ? PUBLISHED_DAILY_BUDGET : LOCAL_DAILY_BUDGET;
+    return publishedHost2() ? publishedDailyBudget() : LOCAL_DAILY_BUDGET;
   }
   return Math.floor(parsed);
 }
@@ -882,6 +884,20 @@ async function remainingBudget() {
 }
 function publishedHost2() {
   return (process.env.CURSOR_APP_ID?.trim() ?? "") !== "" || process.env.HOLD_PUBLISHED_RUNTIME === "1";
+}
+function publishedDailyBudget() {
+  if (pacificDayKey2() === PUBLISHED_RESTORE_DAY) {
+    return PUBLISHED_DAILY_BUDGET + PUBLISHED_USED_BEFORE_RESTORE;
+  }
+  return PUBLISHED_DAILY_BUDGET;
+}
+function pacificDayKey2() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(/* @__PURE__ */ new Date());
 }
 
 // server/gemini.ts
@@ -2061,7 +2077,7 @@ function sendGeminiFailure(res, error, code, message) {
   sendJson(res, 502, { error: code, message });
 }
 function clientIp(req) {
-  if (process.env.TRUST_PROXY === "1") {
+  if (process.env.TRUST_PROXY === "1" || publishedHost2()) {
     const forwarded = req.headers["x-forwarded-for"];
     if (typeof forwarded === "string" && forwarded.trim()) {
       return forwarded.split(",")[0]?.trim() || "unknown";
