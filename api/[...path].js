@@ -1224,41 +1224,6 @@ function analysisSchema() {
     ]
   };
 }
-var TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"];
-var TTS_VOICE_NAME = "Kore";
-async function speakDemoLine(apiKey, text) {
-  const client = createServerClient(apiKey);
-  let lastError = "TTS failed.";
-  for (const model of TTS_MODELS) {
-    try {
-      const response = await client.models.generateContent({
-        model,
-        contents: text,
-        config: {
-          responseModalities: [Modality.AUDIO],
-          speechConfig: {
-            languageCode: "en-GB",
-            voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: TTS_VOICE_NAME }
-            }
-          }
-        }
-      });
-      const inline = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
-      if (!inline?.data) {
-        throw new Error(`${model} returned no audio.`);
-      }
-      return {
-        audioBase64: inline.data,
-        mimeType: inline.mimeType || "audio/wav",
-        model
-      };
-    } catch (error) {
-      lastError = error instanceof Error ? error.message : `${model} failed.`;
-    }
-  }
-  throw new Error(lastError);
-}
 function parseAnalysisJson(raw) {
   const parsed = JSON.parse(raw);
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -1505,10 +1470,6 @@ async function handleApi(req, res, url) {
   }
   if (req.method === "POST" && url.pathname === "/api/analyse-stream") {
     await handleAnalyseStream(req, res);
-    return;
-  }
-  if (req.method === "POST" && url.pathname === "/api/narrate") {
-    await handleNarrate(req, res);
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/look") {
@@ -1879,34 +1840,6 @@ async function handleConfirmLook(req, res) {
   };
   const result = await confirmPaymentLook(action);
   sendJson(res, result.ok ? 200 : 409, result);
-}
-async function handleNarrate(req, res) {
-  const key = readApiKey();
-  if (!liveModeEnabled() || !key) {
-    sendJson(res, 503, { error: "missing_key", message: "Narration needs the saved Gemini key." });
-    return;
-  }
-  const body = await readJson(req);
-  const text = typeof body.text === "string" ? body.text.trim() : "";
-  if (!text || text.length > 240) {
-    sendJson(res, 400, { error: "invalid", message: "Narration text must be between 1 and 240 characters." });
-    return;
-  }
-  const ip = clientIp(req);
-  if (!takeRateSlot(ip)) {
-    sendJson(res, 429, { error: "rate_limited", message: "Too many requests from this network." });
-    return;
-  }
-  if (!await takeBudgetSlots(1)) {
-    sendJson(res, 429, { error: "quota", message: "Today's call budget is used up." });
-    return;
-  }
-  try {
-    const spoken = await speakDemoLine(key, text);
-    sendJson(res, 200, spoken);
-  } catch (error) {
-    sendGeminiFailure(res, error, "narrate_failed", "Could not speak that line.");
-  }
 }
 async function serveStatic(pathname, res) {
   const safePath = pathname === "/" ? "/index.html" : pathname;

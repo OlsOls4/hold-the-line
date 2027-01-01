@@ -69,9 +69,9 @@ Watch: [YouTube link to be added]
 
 ## Demo video
 
-The demo is `public/demo/hold-the-line-demo.mp4`. It is 114 seconds, recorded against the published app. A calm British narration from `gemini-3.8-flash-tts` is mixed over a quiet music bed, and the captions stay on screen. It opens on the phone screen and the caller’s line, then the marked verdict, the supplier example, one live Gemini poisoned-letter check, a live own-check that shows the early line under the checking headline, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes. The evaluation caption reports the measured result: Gemini flagged all 26 held-out scams and gave 0 false alarms. Regex missed 9.
+The demo is `public/demo/hold-the-line-demo.mp4`. It is 98 seconds, recorded against the published app. A calm British narration from `gemini-3.8-flash-tts` is mixed over a quiet music bed, and the captions stay on screen. It opens on the enlarged phone screen and the caller’s line against Confirm transfer, then the marked verdict, the supplier example, one live Gemini poisoned-letter check, a live own-check that shows the early line and then the full verdict, and the evaluation. Recorded Gemini fixtures are used for the bank and supplier scenes. The evaluation caption reports the measured result: Gemini flagged all 31 held-out scams and gave 0 false alarms. Regex missed 10.
 
-Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc5/hold-the-line-demo.mp4
+Download: https://github.com/OlsOls4/hold-the-line/releases/download/submission-v1-rc6/hold-the-line-demo.mp4
 
 ## Team members
 
