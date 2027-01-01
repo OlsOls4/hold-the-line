@@ -479,8 +479,24 @@ a {
   }
 
   .verdict-evidence {
-    grid-template-columns: minmax(16.25rem, 0.9fr) 1.1fr;
+    grid-template-columns: minmax(18.75rem, 0.9fr) 1.1fr;
     align-items: start;
+  }
+
+  main:has(#screen-verdict:not([hidden])) {
+    width: min(72rem, calc(100% - 2rem));
+  }
+
+  .verdict-lower {
+    display: grid;
+    grid-template-columns: minmax(18rem, 1.1fr) minmax(18rem, 0.9fr);
+    gap: 1.4rem;
+    align-items: start;
+  }
+
+  #verdict-image,
+  #screen-verdict .document-image {
+    min-width: 300px;
   }
 
   .judge-block .stack-actions {

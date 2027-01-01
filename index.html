@@ -105,51 +105,55 @@
           <p id="verdict-caller-quote" class="caller-beside" hidden></p>
         </div>
 
-        <ol id="verdict-mismatches" class="mismatches"></ol>
+        <div class="verdict-lower">
+          <ol id="verdict-mismatches" class="mismatches"></ol>
 
-        <div class="quote-row" hidden>
-          <div id="quote-caller" class="quote" hidden>
-            <span>They said</span>
-            <strong id="caller-quote-text"></strong>
-          </div>
-          <div id="quote-document" class="quote" hidden>
-            <span>The page says</span>
-            <strong id="document-quote-text"></strong>
+          <div class="verdict-side">
+            <div class="quote-row" hidden>
+              <div id="quote-caller" class="quote" hidden>
+                <span>They said</span>
+                <strong id="caller-quote-text"></strong>
+              </div>
+              <div id="quote-document" class="quote" hidden>
+                <span>The page says</span>
+                <strong id="document-quote-text"></strong>
+              </div>
+            </div>
+
+            <section id="last-look" class="next-block last-look" aria-labelledby="last-look-heading" hidden>
+              <h2 id="last-look-heading">If you tapped Confirm</h2>
+              <p class="fine">This is a mock-up. It does not control a bank. It shows where the money would go.</p>
+              <div class="money-track" aria-hidden="true">
+                <div class="money-end">Your account</div>
+                <div id="money-token" class="money-token">£—</div>
+                <div id="money-payee" class="money-end">Payee unknown</div>
+              </div>
+              <p id="last-look-account" class="fine"></p>
+              <p id="last-look-detail"></p>
+              <button id="dont-pay" type="button">Don’t pay — hang up</button>
+              <p id="last-look-result" class="fine"></p>
+            </section>
+
+            <section class="next-block" aria-labelledby="question-heading">
+              <h2 id="question-heading">Ask them this</h2>
+              <p id="verification-question">The question will appear after the check.</p>
+              <p id="question-help" class="fine">A genuine caller will say yes.</p>
+            </section>
+
+            <section class="next-block" aria-labelledby="safe-heading">
+              <h2 id="safe-heading">What to do</h2>
+              <p id="safe-action">Hang up. Then call your bank on <strong>159</strong>. Do not use a number the caller gave you.</p>
+              <p><a href="https://www.reportfraud.police.uk/" rel="noopener noreferrer">Report Fraud</a></p>
+            </section>
+
+            <p id="source-badge" class="fine">Waiting for the check.</p>
+
+            <section id="next-steps" hidden>
+              <button id="copy-summary" type="button" class="secondary">Copy a note for someone I trust</button>
+              <p id="summary-status" class="fine"></p>
+            </section>
           </div>
         </div>
-
-        <section id="last-look" class="next-block last-look" aria-labelledby="last-look-heading" hidden>
-          <h2 id="last-look-heading">If you tapped Confirm</h2>
-          <p class="fine">This is a mock-up. It does not control a bank. It shows where the money would go.</p>
-          <div class="money-track" aria-hidden="true">
-            <div class="money-end">Your account</div>
-            <div id="money-token" class="money-token">£—</div>
-            <div id="money-payee" class="money-end">Payee unknown</div>
-          </div>
-          <p id="last-look-account" class="fine"></p>
-          <p id="last-look-detail"></p>
-          <button id="dont-pay" type="button">Don’t pay — hang up</button>
-          <p id="last-look-result" class="fine"></p>
-        </section>
-
-        <section class="next-block" aria-labelledby="question-heading">
-          <h2 id="question-heading">Ask them this</h2>
-          <p id="verification-question">The question will appear after the check.</p>
-          <p id="question-help" class="fine">A genuine caller will say yes.</p>
-        </section>
-
-        <section class="next-block" aria-labelledby="safe-heading">
-          <h2 id="safe-heading">What to do</h2>
-          <p id="safe-action">Hang up. Then call your bank on <strong>159</strong>. Do not use a number the caller gave you.</p>
-          <p><a href="https://www.reportfraud.police.uk/" rel="noopener noreferrer">Report Fraud</a></p>
-        </section>
-
-        <p id="source-badge" class="fine">Waiting for the check.</p>
-
-        <section id="next-steps" hidden>
-          <button id="copy-summary" type="button" class="secondary">Copy a note for someone I trust</button>
-          <p id="summary-status" class="fine"></p>
-        </section>
 
         <div class="stack-actions">
           <button id="verdict-back" type="button" class="text-button">Back</button>

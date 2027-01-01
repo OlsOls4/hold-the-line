@@ -43,6 +43,7 @@ async function captureSession(browser: Browser, shot: ShotList, session: ShotSes
     recordVideo: { dir: rawDir, size: { width: shot.width, height: shot.height } },
   });
   const page = await context.newPage();
+  await installDemoCursor(page);
   const started = Date.now();
   const markers: CaptureMarker[] = [];
   try
@@ -85,21 +86,34 @@ async function runAction(
   if (action.op === "goto")
   {
     await page.goto(new URL(action.path || "/", baseUrl).toString(), { waitUntil: "networkidle" });
+    await installDemoCursor(page);
     return;
   }
   if (action.op === "click")
   {
-    await page.locator(requiredSelector(action)).click();
+    const locator = page.locator(requiredSelector(action));
+    await moveToLocator(page, locator);
+    await locator.click();
     return;
   }
   if (action.op === "fill")
   {
-    await page.locator(requiredSelector(action)).fill(action.value || "");
+    const locator = page.locator(requiredSelector(action));
+    await moveToLocator(page, locator);
+    await locator.click();
+    await locator.fill("");
+    const value = action.value || "";
+    await locator.pressSequentially(value, { delay: value.length > 80 ? 12 : 28 });
     return;
   }
   if (action.op === "scroll")
   {
-    await page.locator(requiredSelector(action)).scrollIntoViewIfNeeded();
+    await smoothScrollTo(page, requiredSelector(action));
+    return;
+  }
+  if (action.op === "drift")
+  {
+    await driftPointer(page, action.timeoutMs ?? 4000);
     return;
   }
   if (action.op === "setInputFiles")
@@ -188,4 +202,98 @@ function requiredSelector(action: ShotAction): string
     throw new Error(`Action ${action.op} needs a selector.`);
   }
   return action.selector;
+}
+
+/**
+ * @brief Draw a visible pointer so the recording shows movement.
+ * @param page Playwright page
+ */
+async function installDemoCursor(page: Page): Promise<void>
+{
+  await page.evaluate(() =>
+  {
+    if (document.getElementById("demo-cursor"))
+    {
+      return;
+    }
+    const cursor = document.createElement("div");
+    cursor.id = "demo-cursor";
+    cursor.setAttribute("aria-hidden", "true");
+    cursor.style.cssText = [
+      "position:fixed",
+      "left:0",
+      "top:0",
+      "width:18px",
+      "height:18px",
+      "border:2px solid #1c1915",
+      "border-radius:50%",
+      "background:rgba(243,239,230,0.85)",
+      "pointer-events:none",
+      "z-index:2147483647",
+      "transform:translate(-50%,-50%)",
+      "box-shadow:0 0 0 2px rgba(141,36,28,0.35)",
+    ].join(";");
+    document.body.appendChild(cursor);
+    window.addEventListener("mousemove", (event) =>
+    {
+      cursor.style.left = `${event.clientX}px`;
+      cursor.style.top = `${event.clientY}px`;
+    });
+  });
+}
+
+/**
+ * @brief Move the pointer onto a control before acting.
+ * @param page Playwright page
+ * @param locator Target control
+ */
+async function moveToLocator(page: Page, locator: ReturnType<Page["locator"]>): Promise<void>
+{
+  const box = await locator.boundingBox();
+  if (!box)
+  {
+    return;
+  }
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 18 });
+}
+
+/**
+ * @brief Scroll a heading to the top of the frame in small steps.
+ * @param page Playwright page
+ * @param selector Heading or section selector
+ */
+async function smoothScrollTo(page: Page, selector: string): Promise<void>
+{
+  const target = await page.locator(selector).evaluate((element) =>
+  {
+    const rect = element.getBoundingClientRect();
+    return Math.max(0, window.scrollY + rect.top - 16);
+  });
+  const start = await page.evaluate(() => window.scrollY);
+  const steps = 16;
+  for (let index = 1; index <= steps; index += 1)
+  {
+    const y = Math.round(start + ((target - start) * index) / steps);
+    await page.evaluate((next) => window.scrollTo(0, next), y);
+    await page.waitForTimeout(45);
+  }
+}
+
+/**
+ * @brief Keep the pointer moving so a held shot does not freeze.
+ * @param page Playwright page
+ * @param durationMs How long to drift
+ */
+async function driftPointer(page: Page, durationMs: number): Promise<void>
+{
+  const started = Date.now();
+  let step = 0;
+  while (Date.now() - started < durationMs)
+  {
+    const x = 420 + Math.round(Math.sin(step / 6) * 180);
+    const y = 280 + Math.round(Math.cos(step / 7) * 90);
+    await page.mouse.move(x, y, { steps: 4 });
+    step += 1;
+    await page.waitForTimeout(180);
+  }
 }

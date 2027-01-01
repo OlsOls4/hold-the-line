@@ -15,6 +15,8 @@ export interface ShotAction
   timeoutMs?: number;
   optional?: boolean;
   file?: string;
+  x?: number;
+  y?: number;
 }
 
 export interface ShotSession

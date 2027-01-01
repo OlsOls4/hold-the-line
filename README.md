@@ -32,7 +32,7 @@ npm run dev
 npm run video
 ```
 
-The cut is driven by `video/shot-list.json` and writes `public/demo/hold-the-line-demo.mp4`. The bank and supplier scenes use the recorded Gemini fixtures. Point `baseUrl` at the published app so the poisoned-letter challenge is a live Gemini check.
+The cut is driven by `video/shot-list.json` and writes `public/demo/hold-the-line-demo.mp4`. The bank and supplier scenes use the recorded Gemini fixtures. `baseUrl` points at the published app so the poisoned-letter check is a live Gemini result.
 
 ## What to try
 
