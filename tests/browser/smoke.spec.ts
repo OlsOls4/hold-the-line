@@ -166,8 +166,8 @@ test("evaluation reports the regex baseline miss", async ({ page }) =>
   await expect(page.locator("#eval-baseline-miss")).toContainText("hold-quiet-holding-account");
   await expect(page.locator("#eval-baseline-miss")).toContainText("hold-voice-clone-relative");
   await expect(page.locator("#eval-baseline-miss")).toContainText("not tuned away");
-  await expect(page.locator("#eval-summary")).toContainText("52");
-  await expect(page.locator("#eval-summary")).toContainText("26");
+  await expect(page.locator("#eval-summary")).toContainText("62");
+  await expect(page.locator("#eval-summary")).toContainText("31");
   await expect(page.locator("#eval-summary")).toContainText("False alarms");
   await expect(page.locator("#eval-summary")).toContainText("Precision");
   await expect(page.locator("#eval-baseline")).toContainText("62");

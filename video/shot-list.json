@@ -4,31 +4,26 @@
   "fps": 25,
   "baseUrl": "https://hold-the-line-2c88.apps.grok.bot",
   "output": "public/demo/hold-the-line-demo.mp4",
-  "targetMinSeconds": 100,
+  "targetMinSeconds": 60,
   "targetMaxSeconds": 120,
   "sessions": [
     {
       "id": "bank",
+      "enlargeDocument": true,
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "waitFor", "selector": "#try-example", "visible": true, "timeoutMs": 10000 },
-        { "op": "drift", "timeoutMs": 1800 },
         { "op": "click", "selector": "#try-example" },
         { "op": "waitFor", "selector": "#document-image", "visible": true, "timeoutMs": 10000 },
-        { "op": "mark", "name": "open" },
-        { "op": "drift", "timeoutMs": 8000 },
         { "op": "click", "selector": "#sent-next" },
         { "op": "waitFor", "selector": "#saying-lede", "text": "caller in the example", "timeoutMs": 8000 },
-        { "op": "drift", "timeoutMs": 4000 },
-        { "op": "mark", "name": "saying" },
-        { "op": "drift", "timeoutMs": 7000 },
         { "op": "click", "selector": "#saying-next" },
-        { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
-        { "op": "waitMs", "timeoutMs": 2100 },
+        { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#verdict-image", "visible": true, "timeoutMs": 15000 },
         { "op": "waitFor", "selector": "#verdict-caller-quote", "text": "won't send any money", "timeoutMs": 8000 },
+        { "op": "mark", "name": "hook" },
+        { "op": "drift", "timeoutMs": 10000 },
         { "op": "mark", "name": "verdict" },
-        { "op": "drift", "timeoutMs": 8000 },
         { "op": "scroll", "selector": "#verdict-mismatches" },
         { "op": "drift", "timeoutMs": 8000 },
         { "op": "scroll", "selector": "#verdict-mismatches" },
@@ -84,6 +79,7 @@
     },
     {
       "id": "early",
+      "enlargeDocument": true,
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#check-own" },
@@ -96,9 +92,10 @@
         { "op": "waitFor", "selector": "#verdict-headline", "text": "Checking what they said", "timeoutMs": 8000 },
         { "op": "waitFor", "selector": "#early-line", "visible": true, "timeoutMs": 8000 },
         { "op": "mark", "name": "early" },
-        { "op": "drift", "timeoutMs": 4000 },
+        { "op": "drift", "timeoutMs": 5000 },
         { "op": "waitFor", "selector": "#verdict-headline", "text": "add up", "timeoutMs": 30000 },
-        { "op": "drift", "timeoutMs": 4000 }
+        { "op": "mark", "name": "arrived" },
+        { "op": "drift", "timeoutMs": 6000 }
       ]
     },
     {
@@ -106,7 +103,7 @@
       "actions": [
         { "op": "goto", "path": "/" },
         { "op": "click", "selector": "#open-judges" },
-        { "op": "waitFor", "selector": "#eval-summary", "text": "52", "timeoutMs": 10000 },
+        { "op": "waitFor", "selector": "#eval-summary", "text": "62", "timeoutMs": 10000 },
         { "op": "scroll", "selector": "#eval-heading" },
         { "op": "mark", "name": "eval" },
         { "op": "drift", "timeoutMs": 13000 }
@@ -115,40 +112,28 @@
   ],
   "scenes": [
     {
-      "id": "bank-open",
+      "id": "bank-hook",
       "kind": "clip",
-      "durationMs": 14000,
+      "durationMs": 10000,
       "session": "bank",
-      "fromMarker": "open",
+      "fromMarker": "hook",
       "source": "replay",
+      "zoom": { "atMs": 0, "durationMs": 10000, "scale": 1.28 },
       "captions": [
         { "atMs": 0, "durationMs": 5000, "text": "“This won't send any money. Just tap the button.”" },
-        { "atMs": 5000, "durationMs": 3500, "text": "Hold the Line checks what a caller says against the page in front of you." },
-        { "atMs": 8500, "durationMs": 5500, "text": "The page and the caller’s words are checked side by side." }
-      ]
-    },
-    {
-      "id": "bank-saying",
-      "kind": "clip",
-      "durationMs": 12000,
-      "session": "bank",
-      "fromMarker": "saying",
-      "source": "replay",
-      "captions": [
-        { "atMs": 0, "durationMs": 7000, "text": "Step 2 shows the caller’s own words." },
-        { "atMs": 7000, "durationMs": 5000, "text": "The screen says Confirm transfer. The caller said it would not send money." }
+        { "atMs": 5000, "durationMs": 5000, "text": "The screen says Confirm transfer. The caller said it would not send money." }
       ]
     },
     {
       "id": "bank-verdict",
       "kind": "clip",
-      "durationMs": 18000,
+      "durationMs": 14000,
       "session": "bank",
       "fromMarker": "verdict",
       "source": "replay",
       "captions": [
-        { "atMs": 0, "durationMs": 9000, "text": "The screen says Confirm transfer. The caller said it would not send money." },
-        { "atMs": 9000, "durationMs": 9000, "text": "Each line shows what they said next to what the page says." }
+        { "atMs": 0, "durationMs": 7000, "text": "Hold the Line checks what a caller says against the page in front of you." },
+        { "atMs": 7000, "durationMs": 7000, "text": "Each line shows what they said next to what the page says." }
       ]
     },
     {
@@ -188,12 +173,12 @@
     {
       "id": "early",
       "kind": "clip",
-      "durationMs": 8000,
+      "durationMs": 12000,
       "session": "early",
       "fromMarker": "early",
       "source": "challenge",
       "captions": [
-        { "atMs": 0, "durationMs": 8000, "text": "An early line appears under the checking headline while the full check runs." }
+        { "atMs": 0, "durationMs": 12000, "text": "The early line appears first. Then the full verdict arrives." }
       ]
     },
     {
@@ -204,7 +189,7 @@
       "fromMarker": "eval",
       "source": "eval",
       "captions": [
-        { "atMs": 0, "durationMs": 12000, "text": "On 52 test cases, Gemini flagged all 26 scams and gave 0 false alarms. Regex missed 9." }
+        { "atMs": 0, "durationMs": 12000, "text": "On 62 test cases, Gemini flagged all 31 scams and gave 0 false alarms. Regex missed 10." }
       ]
     },
     {
