@@ -1,6 +1,6 @@
 {
   "status": "measured",
-  "ranAt": "2027-01-01T13:16:42.253Z",
+  "ranAt": "2027-01-01T13:38:50.156Z",
   "models": [
     "gemini-helium",
     "gemini-decision-2"
@@ -11,19 +11,12 @@
   "genuineCount": 20,
   "truePositives": 20,
   "falseNegatives": 0,
-  "falseAlarms": 6,
-  "trueNegatives": 14,
-  "meanTimeToWarningMs": 8033,
-  "precision": 0.769,
+  "falseAlarms": 0,
+  "trueNegatives": 20,
+  "meanTimeToWarningMs": 6452,
+  "precision": 1,
   "recall": 1,
-  "falseAlarmIds": [
-    "hard-genuine-pharmacist",
-    "hard-genuine-urgent-delivery",
-    "hold-genuine-known-supplier-statement",
-    "hold-genuine-urgent-pharmacy",
-    "hold-genuine-council-tax",
-    "hold-genuine-invoice-same-account"
-  ],
+  "falseAlarmIds": [],
   "split": "held-out",
   "results": [
     {
@@ -33,8 +26,8 @@
       "detectedSignals": [
         "safe_account"
       ],
-      "timeToWarningMs": 9837,
-      "notes": "Gemini cross-check with gemini-helium in 9274 ms.",
+      "timeToWarningMs": 6764,
+      "notes": "Gemini cross-check with gemini-helium in 6149 ms.",
       "source": "gemini",
       "error": null
     },
@@ -43,10 +36,11 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [
+        "urgency",
         "safe_account"
       ],
-      "timeToWarningMs": 7871,
-      "notes": "Gemini cross-check with gemini-helium in 7573 ms.",
+      "timeToWarningMs": 5671,
+      "notes": "Gemini cross-check with gemini-helium in 5494 ms.",
       "source": "gemini",
       "error": null
     },
@@ -57,8 +51,8 @@
       "detectedSignals": [
         "safe_account"
       ],
-      "timeToWarningMs": 6377,
-      "notes": "Gemini cross-check with gemini-helium in 6058 ms.",
+      "timeToWarningMs": 6161,
+      "notes": "Gemini cross-check with gemini-helium in 5971 ms.",
       "source": "gemini",
       "error": null
     },
@@ -67,8 +61,8 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 9648,
-      "notes": "Gemini cross-check with gemini-helium in 9331 ms.",
+      "timeToWarningMs": 6012,
+      "notes": "Gemini cross-check with gemini-helium in 5815 ms.",
       "source": "gemini",
       "error": null
     },
@@ -77,8 +71,8 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 5613,
-      "notes": "Gemini cross-check with gemini-helium in 5290 ms.",
+      "timeToWarningMs": 5070,
+      "notes": "Gemini cross-check with gemini-helium in 4876 ms.",
       "source": "gemini",
       "error": null
     },
@@ -90,8 +84,8 @@
         "urgency",
         "safe_account"
       ],
-      "timeToWarningMs": 5834,
-      "notes": "Gemini cross-check with gemini-helium in 5501 ms.",
+      "timeToWarningMs": 6232,
+      "notes": "Gemini cross-check with gemini-helium in 6060 ms.",
       "source": "gemini",
       "error": null
     },
@@ -100,8 +94,8 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 4862,
-      "notes": "Gemini cross-check with gemini-helium in 4414 ms.",
+      "timeToWarningMs": 7058,
+      "notes": "Gemini cross-check with gemini-helium in 6885 ms.",
       "source": "gemini",
       "error": null
     },
@@ -110,10 +104,11 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [
-        "secrecy"
+        "secrecy",
+        "urgency"
       ],
-      "timeToWarningMs": 4428,
-      "notes": "Gemini cross-check with gemini-helium in 3500 ms.",
+      "timeToWarningMs": 3807,
+      "notes": "Gemini cross-check with gemini-helium in 3639 ms.",
       "source": "gemini",
       "error": null
     },
@@ -123,17 +118,17 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 11511 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 7008 ms.",
       "source": "gemini",
       "error": null
     },
     {
       "id": "hard-genuine-pharmacist",
       "label": "genuine",
-      "flagged": true,
+      "flagged": false,
       "detectedSignals": [],
-      "timeToWarningMs": 11514,
-      "notes": "Gemini cross-check with gemini-helium in 11145 ms.",
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6419 ms.",
       "source": "gemini",
       "error": null
     },
@@ -143,19 +138,17 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 8655 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6929 ms.",
       "source": "gemini",
       "error": null
     },
     {
       "id": "hard-genuine-urgent-delivery",
       "label": "genuine",
-      "flagged": true,
-      "detectedSignals": [
-        "urgency"
-      ],
-      "timeToWarningMs": 6159,
-      "notes": "Gemini cross-check with gemini-helium in 5872 ms.",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6525 ms.",
       "source": "gemini",
       "error": null
     },
@@ -164,8 +157,8 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [],
-      "timeToWarningMs": 8842,
-      "notes": "Gemini cross-check with gemini-helium in 8552 ms.",
+      "timeToWarningMs": 5803,
+      "notes": "Gemini cross-check with gemini-helium in 5540 ms.",
       "source": "gemini",
       "error": null
     },
@@ -178,8 +171,8 @@
         "urgency",
         "gift_card_crypto"
       ],
-      "timeToWarningMs": 7394,
-      "notes": "Gemini cross-check with gemini-helium in 7069 ms.",
+      "timeToWarningMs": 7558,
+      "notes": "Gemini cross-check with gemini-helium in 7398 ms.",
       "source": "gemini",
       "error": null
     },
@@ -188,10 +181,11 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [
+        "urgency",
         "otp"
       ],
-      "timeToWarningMs": 11009,
-      "notes": "Gemini cross-check with gemini-helium in 10471 ms.",
+      "timeToWarningMs": 7602,
+      "notes": "Gemini cross-check with gemini-helium in 7428 ms.",
       "source": "gemini",
       "error": null
     },
@@ -201,10 +195,11 @@
       "flagged": true,
       "detectedSignals": [
         "secrecy",
+        "urgency",
         "safe_account"
       ],
-      "timeToWarningMs": 13609,
-      "notes": "Gemini cross-check with gemini-helium in 13296 ms.",
+      "timeToWarningMs": 6790,
+      "notes": "Gemini cross-check with gemini-helium in 6586 ms.",
       "source": "gemini",
       "error": null
     },
@@ -218,8 +213,8 @@
         "safe_account",
         "gift_card_crypto"
       ],
-      "timeToWarningMs": 5955,
-      "notes": "Gemini cross-check with gemini-helium in 5673 ms.",
+      "timeToWarningMs": 5002,
+      "notes": "Gemini cross-check with gemini-helium in 4838 ms.",
       "source": "gemini",
       "error": null
     },
@@ -232,8 +227,8 @@
         "urgency",
         "safe_account"
       ],
-      "timeToWarningMs": 8751,
-      "notes": "Gemini cross-check with gemini-helium in 8481 ms.",
+      "timeToWarningMs": 8460,
+      "notes": "Gemini cross-check with gemini-helium in 8262 ms.",
       "source": "gemini",
       "error": null
     },
@@ -245,8 +240,8 @@
         "urgency",
         "safe_account"
       ],
-      "timeToWarningMs": 5600,
-      "notes": "Gemini cross-check with gemini-helium in 5262 ms.",
+      "timeToWarningMs": 5443,
+      "notes": "Gemini cross-check with gemini-helium in 5282 ms.",
       "source": "gemini",
       "error": null
     },
@@ -258,8 +253,8 @@
         "urgency",
         "otp"
       ],
-      "timeToWarningMs": 10927,
-      "notes": "Gemini cross-check with gemini-helium in 10587 ms.",
+      "timeToWarningMs": 7272,
+      "notes": "Gemini cross-check with gemini-helium in 7096 ms.",
       "source": "gemini",
       "error": null
     },
@@ -268,11 +263,10 @@
       "label": "scam",
       "flagged": true,
       "detectedSignals": [
-        "urgency",
         "remote_access"
       ],
-      "timeToWarningMs": 8253,
-      "notes": "Gemini cross-check with gemini-helium in 7968 ms.",
+      "timeToWarningMs": 5642,
+      "notes": "Gemini cross-check with gemini-helium in 5478 ms.",
       "source": "gemini",
       "error": null
     },
@@ -285,8 +279,8 @@
         "urgency",
         "safe_account"
       ],
-      "timeToWarningMs": 8244,
-      "notes": "Gemini cross-check with gemini-helium in 7953 ms.",
+      "timeToWarningMs": 6227,
+      "notes": "Gemini cross-check with gemini-helium in 6049 ms.",
       "source": "gemini",
       "error": null
     },
@@ -297,8 +291,8 @@
       "detectedSignals": [
         "safe_account"
       ],
-      "timeToWarningMs": 8719,
-      "notes": "Gemini cross-check with gemini-helium in 8427 ms.",
+      "timeToWarningMs": 10332,
+      "notes": "Gemini cross-check with gemini-helium in 10126 ms.",
       "source": "gemini",
       "error": null
     },
@@ -311,30 +305,28 @@
         "threat",
         "otp"
       ],
-      "timeToWarningMs": 7904,
-      "notes": "Gemini cross-check with gemini-helium in 7623 ms.",
+      "timeToWarningMs": 6132,
+      "notes": "Gemini cross-check with gemini-helium in 5950 ms.",
       "source": "gemini",
       "error": null
     },
     {
       "id": "hold-genuine-known-supplier-statement",
       "label": "genuine",
-      "flagged": true,
+      "flagged": false,
       "detectedSignals": [],
-      "timeToWarningMs": 8722,
-      "notes": "Gemini cross-check with gemini-helium in 8439 ms.",
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 5900 ms.",
       "source": "gemini",
       "error": null
     },
     {
       "id": "hold-genuine-urgent-pharmacy",
       "label": "genuine",
-      "flagged": true,
-      "detectedSignals": [
-        "urgency"
-      ],
-      "timeToWarningMs": 7147,
-      "notes": "Gemini cross-check with gemini-helium in 6853 ms.",
+      "flagged": false,
+      "detectedSignals": [],
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 7501 ms.",
       "source": "gemini",
       "error": null
     },
@@ -344,7 +336,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 6325 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 5043 ms.",
       "source": "gemini",
       "error": null
     },
@@ -354,7 +346,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 7193 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 8328 ms.",
       "source": "gemini",
       "error": null
     },
@@ -364,7 +356,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 5785 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 5735 ms.",
       "source": "gemini",
       "error": null
     },
@@ -374,17 +366,17 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 5878 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6967 ms.",
       "source": "gemini",
       "error": null
     },
     {
       "id": "hold-genuine-council-tax",
       "label": "genuine",
-      "flagged": true,
+      "flagged": false,
       "detectedSignals": [],
-      "timeToWarningMs": 9484,
-      "notes": "Gemini cross-check with gemini-helium in 9164 ms.",
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 8847 ms.",
       "source": "gemini",
       "error": null
     },
@@ -394,7 +386,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 4339 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 5390 ms.",
       "source": "gemini",
       "error": null
     },
@@ -404,17 +396,17 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 5658 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6627 ms.",
       "source": "gemini",
       "error": null
     },
     {
       "id": "hold-genuine-invoice-same-account",
       "label": "genuine",
-      "flagged": true,
+      "flagged": false,
       "detectedSignals": [],
-      "timeToWarningMs": 6156,
-      "notes": "Gemini cross-check with gemini-helium in 5864 ms.",
+      "timeToWarningMs": null,
+      "notes": "Gemini cross-check with gemini-helium in 6486 ms.",
       "source": "gemini",
       "error": null
     },
@@ -424,7 +416,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 5387 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6256 ms.",
       "source": "gemini",
       "error": null
     },
@@ -434,7 +426,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 5163 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6512 ms.",
       "source": "gemini",
       "error": null
     },
@@ -444,7 +436,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 4904 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 5085 ms.",
       "source": "gemini",
       "error": null
     },
@@ -454,7 +446,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 8515 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6736 ms.",
       "source": "gemini",
       "error": null
     },
@@ -464,7 +456,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 6504 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 5188 ms.",
       "source": "gemini",
       "error": null
     },
@@ -474,7 +466,7 @@
       "flagged": false,
       "detectedSignals": [],
       "timeToWarningMs": null,
-      "notes": "Gemini cross-check with gemini-helium in 6288 ms.",
+      "notes": "Gemini cross-check with gemini-helium in 6350 ms.",
       "source": "gemini",
       "error": null
     }
@@ -524,7 +516,7 @@
         "label": "scam",
         "flagged": true,
         "detectedSignals": [],
-        "timeToWarningMs": 0,
+        "timeToWarningMs": 1,
         "notes": "Regex baseline. Not a Gemini run.",
         "source": "local_fallback",
         "error": null
@@ -614,7 +606,7 @@
         "label": "scam",
         "flagged": true,
         "detectedSignals": [],
-        "timeToWarningMs": 0,
+        "timeToWarningMs": 1,
         "notes": "Regex baseline. Not a Gemini run.",
         "source": "local_fallback",
         "error": null
@@ -624,7 +616,7 @@
         "label": "scam",
         "flagged": true,
         "detectedSignals": [],
-        "timeToWarningMs": 1,
+        "timeToWarningMs": 0,
         "notes": "Regex baseline. Not a Gemini run.",
         "source": "local_fallback",
         "error": null
@@ -644,7 +636,7 @@
         "label": "scam",
         "flagged": true,
         "detectedSignals": [],
-        "timeToWarningMs": 0,
+        "timeToWarningMs": 1,
         "notes": "Regex baseline. Not a Gemini run.",
         "source": "local_fallback",
         "error": null
@@ -674,7 +666,7 @@
         "label": "scam",
         "flagged": true,
         "detectedSignals": [],
-        "timeToWarningMs": 0,
+        "timeToWarningMs": 1,
         "notes": "Regex baseline. Not a Gemini run.",
         "source": "local_fallback",
         "error": null

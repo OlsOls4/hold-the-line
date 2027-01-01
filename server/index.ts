@@ -14,7 +14,8 @@ import {
 } from "../src/shared/constants";
 import { scanInjection } from "../src/shared/injection";
 import type { ApiStatus, PaymentAction } from "../src/shared/types";
-import { runAnalysis } from "./analyse";
+import { analysisWarned, runAnalysis } from "./analyse";
+import { localFallbackAnalysis } from "../src/shared/analysis";
 import { confirmPaymentLook, openPaymentLook } from "./looks";
 import { dailyBudget, liveModeEnabled, remainingBudget, takeBudgetSlots } from "./gate";
 import {
@@ -514,7 +515,6 @@ async function handleAnalyse(req: IncomingMessage, res: ServerResponse): Promise
     const ip = clientIp(req);
     if (!takeRateSlot(ip))
     {
-      const { localFallbackAnalysis } = await import("../src/shared/analysis");
       sendJson(res, 200, {
         analysis: localFallbackAnalysis(
           callerText,
@@ -540,7 +540,7 @@ async function handleAnalyse(req: IncomingMessage, res: ServerResponse): Promise
 }
 
 /**
- * @brief Stream a provisional Decision 2 line, then the full cross-check.
+ * @brief Stream a local early-signs line, then Decision 2 and the full cross-check.
  * @param req Incoming request
  * @param res Outgoing response
  */
@@ -573,7 +573,6 @@ async function handleAnalyseStream(req: IncomingMessage, res: ServerResponse): P
     const ip = clientIp(req);
     if (!takeRateSlot(ip))
     {
-      const { localFallbackAnalysis } = await import("../src/shared/analysis");
       sendJson(res, 200, {
         analysis: localFallbackAnalysis(
           callerText,
@@ -595,6 +594,8 @@ async function handleAnalyseStream(req: IncomingMessage, res: ServerResponse): P
     "x-accel-buffering": "no",
   });
   res.flushHeaders();
+  const localEarly = localEarlyLine(callerText, documentText, policyId);
+  res.write(`event: early\ndata: ${JSON.stringify(localEarly)}\n\n`);
   const result = await runAnalysis(
     {
       callerText,
@@ -856,6 +857,30 @@ function parsedRequestBody(req: IncomingMessage): Record<string, unknown> | null
     }
   }
   return null;
+}
+
+/**
+ * @brief Build an immediate local early-signs line while Gemini is still running.
+ * @param callerText Caller transcript
+ * @param documentText Document text
+ * @param policyId Active policy
+ */
+function localEarlyLine(
+  callerText: string,
+  documentText: string,
+  policyId: string,
+): { line: string; flaggedSignals: string[]; elapsedMs: number; decisionModel: string }
+{
+  const local = localFallbackAnalysis(callerText, documentText, policyId, "Local early signs.");
+  const warned = analysisWarned(local);
+  return {
+    line: warned
+      ? "Checking... early signs: the local check found a mismatch or unsafe request."
+      : "Checking... early signs: the local check has not flagged this yet. This does not mean the call is safe.",
+    flaggedSignals: [],
+    elapsedMs: 0,
+    decisionModel: "local-early",
+  };
 }
 
 const entry = process.argv[1] ? pathToFileURL(process.argv[1]).href : "";

@@ -174,7 +174,7 @@
       "fromMarker": "eval",
       "source": "eval",
       "captions": [
-        { "atMs": 0, "durationMs": 12000, "text": "On 12 test cases, Gemini flagged all 8 scams. Regex missed 1. Gemini also gave 2 false alarms." }
+        { "atMs": 0, "durationMs": 12000, "text": "On 40 test cases, Gemini flagged all 20 scams and gave 0 false alarms. Regex missed 2." }
       ]
     },
     {
