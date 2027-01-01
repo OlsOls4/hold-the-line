@@ -733,6 +733,54 @@ function analysisSchema(): Record<string, unknown>
   };
 }
 
+const TTS_MODELS = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts", "gemini-2.5-flash-preview-tts"] as const;
+const TTS_VOICE_NAME = "Kore";
+
+/**
+ * @brief Speak one short demo line with Gemini TTS.
+ * @param apiKey Server-side API key
+ * @param text Line to speak
+ */
+export async function speakDemoLine(apiKey: string, text: string): Promise<{ audioBase64: string; mimeType: string; model: string }>
+{
+  const client = createServerClient(apiKey);
+  let lastError = "TTS failed.";
+  for (const model of TTS_MODELS)
+  {
+    try
+    {
+      const response = await client.models.generateContent({
+        model,
+        contents: text,
+        config: {
+          responseModalities: [Modality.AUDIO],
+          speechConfig: {
+            languageCode: "en-GB",
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: TTS_VOICE_NAME },
+            },
+          },
+        },
+      });
+      const inline = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
+      if (!inline?.data)
+      {
+        throw new Error(`${model} returned no audio.`);
+      }
+      return {
+        audioBase64: inline.data,
+        mimeType: inline.mimeType || "audio/wav",
+        model,
+      };
+    }
+    catch (error)
+    {
+      lastError = error instanceof Error ? error.message : `${model} failed.`;
+    }
+  }
+  throw new Error(lastError);
+}
+
 /**
  * @brief Parse structured analysis JSON. Invalid JSON is a hard failure.
  * @param raw Model output
