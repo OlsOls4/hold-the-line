@@ -158,7 +158,7 @@ describe("HTTP analysis routes", () =>
     expect(status.status).toBe(200);
     expect(body.liveModeEnabled).toBe(true);
     expect(body.liveAvailable).toBe(true);
-    expect(body.remainingBudget).toBe(360);
+    expect(body.remainingBudget).toBe(600);
   });
 
   it("loads the bundled published API with plain Node", async () =>

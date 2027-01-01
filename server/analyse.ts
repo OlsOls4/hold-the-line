@@ -109,7 +109,7 @@ export async function runAnalysis(
     try
     {
       const decision = await decisionTask;
-      analysis = attachDecisionScores(analysis, decision.scores, decision.decided.model);
+      analysis = attachDecisionScores(analysis, decision.scores, decision.decided.model, input.callerText);
     }
     catch (error)
     {

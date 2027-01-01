@@ -590,9 +590,11 @@ async function handleAnalyseStream(req: IncomingMessage, res: ServerResponse): P
 
   res.writeHead(200, {
     "content-type": "text/event-stream; charset=utf-8",
-    "cache-control": "no-cache",
+    "cache-control": "no-cache, no-transform",
     connection: "keep-alive",
+    "x-accel-buffering": "no",
   });
+  res.flushHeaders();
   const result = await runAnalysis(
     {
       callerText,

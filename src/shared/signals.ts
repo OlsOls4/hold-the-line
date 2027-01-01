@@ -14,9 +14,9 @@ export const SCAM_SIGNALS: ScamSignalDefinition[] = [
     id: "urgency",
     label: "Creates urgency",
     shortLabel: "Urgency",
-    question: "Does the caller pressure the listener to act immediately, today, or within minutes?",
-    trueDescription: "The caller creates time pressure or says it must be done now.",
-    falseDescription: "No unusual time pressure.",
+    question: "Does the caller pressure the listener to pay, share a code, move money, or keep a secret immediately, today, or within minutes?",
+    trueDescription: "The caller creates time pressure to pay, move money, share a code, or keep the call secret.",
+    falseDescription: "No pressure to pay, move money, share a code, or keep a secret. A soon delivery, appointment, or collection with no such request is not urgency.",
   },
   {
     id: "threat",
