@@ -105,8 +105,8 @@ export function displayAmount(amount: string): string
  */
 export function displayPayee(payee: string): string
 {
-  const text = payee.trim();
-  if (!text || /^unknown\b/i.test(text))
+  const text = payee.split(" (")[0]?.trim() ?? "";
+  if (!text || /^(unknown|not named|not stated|n\/a|none|unspecified|not given)\b/i.test(text))
   {
     return "Payee not stated";
   }
