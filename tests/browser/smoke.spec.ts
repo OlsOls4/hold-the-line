@@ -28,7 +28,7 @@ test("back returns from the caller step to the document step", async ({ page }) 
 {
   await page.goto("/");
   await page.getByRole("button", { name: "Check my own" }).click();
-  await page.getByRole("button", { name: "Use the bank example" }).click();
+  await page.getByRole("button", { name: "No letter to hand? Use our example" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("heading", { name: "What they sent" })).toBeVisible();
@@ -69,10 +69,35 @@ test("judge challenge still returns a labelled result", async ({ page }) =>
 test("supplier example still shows the supplier invoice", async ({ page }) =>
 {
   await page.goto("/");
-  await page.getByRole("button", { name: "How it works" }).click();
-  await page.getByRole("button", { name: "Supplier example" }).click();
+  await page.getByRole("button", { name: "Small business? Try a supplier invoice example." }).click();
   await expect(page.locator("#document-image")).toBeVisible({ timeout: 8_000 });
   await expect(page.locator("#document-image")).toHaveAttribute("src", /supplier-invoice/);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Check the story" }).click();
+  await expect(page.locator("#verdict-headline")).toContainText("doesn't add up", { timeout: 15_000 });
+  await expect(page.locator("#status-line")).not.toContainText("The words do not match what is on the page.");
+  await expect(page.locator("#verdict-mismatches")).toContainText("Don't tell the accounts team yet.");
+  await expect(page.locator("#verdict-mismatches")).not.toContainText("do not say the same thing");
+});
+
+test("recorded example does not call the live check", async ({ page }) =>
+{
+  let analyseCalls = 0;
+  await page.route("**/api/analyse", async (route) =>
+  {
+    analyseCalls += 1;
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try a real scam example" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("This is what the caller in the example says:")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Use my microphone" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Check the story" }).click();
+  await expect(page.locator("#source-badge")).toContainText("recorded Gemini check");
+  await expect(page.locator("#verdict-image")).toBeVisible();
+  await expect(page.locator("#verdict-caller-quote")).toContainText("won't send any money");
+  expect(analyseCalls).toBe(0);
 });
 
 test("talk-past-it marks a story change and a genuine round stays calm", async ({ page }) =>
